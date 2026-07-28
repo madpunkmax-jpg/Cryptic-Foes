@@ -1,0 +1,23 @@
+{
+    "description": {
+        "translate": "enchantment.crypticfoes.patience"
+    },
+    "supported_items": "crypticfoes:rolling_chestplate",
+    "primary_items": "crypticfoes:rolling_chestplate",
+    "exclusive_set": "#crypticfoes:exclusive_set/rolling",
+    "weight": 2,
+    "max_level": 3,
+    "min_cost": {
+        "base": 10,
+        "per_level_above_first": 10
+    },
+    "max_cost": {
+        "base": 15,
+        "per_level_above_first": 10
+    },
+    "anvil_cost": 4,
+    "slots": [
+        "chest"
+    ],
+    "effects": {}
+}

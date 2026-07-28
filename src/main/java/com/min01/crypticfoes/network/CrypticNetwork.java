@@ -1,45 +1,44 @@
 package com.min01.crypticfoes.network;
 
-import com.min01.crypticfoes.CrypticFoes;
-
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.simple.SimpleChannel;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-public class CrypticNetwork 
+public class CrypticNetwork
 {
 	public static final String PROTOCOL_VERSION = "1";
-	public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, CrypticFoes.MODID), () -> PROTOCOL_VERSION, PROTOCOL_VERSION::equals, PROTOCOL_VERSION::equals);
-	
-	public static void registerMessages()
+
+	public static void registerMessages(RegisterPayloadHandlersEvent event)
 	{
-		int id = 0;
-		CHANNEL.registerMessage(id++, UpdateModelPositionPacket.class, UpdateModelPositionPacket::write, UpdateModelPositionPacket::read, UpdateModelPositionPacket::handle);
-		CHANNEL.registerMessage(id++, AddSilencingParticlePacket.class, AddSilencingParticlePacket::write, AddSilencingParticlePacket::read, AddSilencingParticlePacket::handle);
-		CHANNEL.registerMessage(id++, UpdateSilencedBlocksPacket.class, UpdateSilencedBlocksPacket::write, UpdateSilencedBlocksPacket::read, UpdateSilencedBlocksPacket::handle);
-		CHANNEL.registerMessage(id++, UpdateStunnedEffectPacket.class, UpdateStunnedEffectPacket::write, UpdateStunnedEffectPacket::read, UpdateStunnedEffectPacket::handle);
-		CHANNEL.registerMessage(id++, UpdateRollingCapabilityPacket.class, UpdateRollingCapabilityPacket::write, UpdateRollingCapabilityPacket::read, UpdateRollingCapabilityPacket::handle);
-		CHANNEL.registerMessage(id++, UpdateRollingSpeedPacket.class, UpdateRollingSpeedPacket::write, UpdateRollingSpeedPacket::read, UpdateRollingSpeedPacket::handle);
+		PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
+		registrar.playToServer(UpdateModelPositionPacket.TYPE, UpdateModelPositionPacket.STREAM_CODEC, UpdateModelPositionPacket::handle);
+		registrar.playToClient(AddSilencingParticlePacket.TYPE, AddSilencingParticlePacket.STREAM_CODEC, AddSilencingParticlePacket::handle);
+		registrar.playToClient(UpdateSilencedBlocksPacket.TYPE, UpdateSilencedBlocksPacket.STREAM_CODEC, UpdateSilencedBlocksPacket::handle);
+		registrar.playToClient(UpdateStunnedEffectPacket.TYPE, UpdateStunnedEffectPacket.STREAM_CODEC, UpdateStunnedEffectPacket::handle);
+		registrar.playToClient(UpdateRollingCapabilityPacket.TYPE, UpdateRollingCapabilityPacket.STREAM_CODEC, UpdateRollingCapabilityPacket::handle);
+		registrar.playToClient(UpdateRollingSpeedPacket.TYPE, UpdateRollingSpeedPacket.STREAM_CODEC, UpdateRollingSpeedPacket::handle);
 	}
-	
-    public static <MSG> void sendToServer(MSG message) 
-    {
-    	CHANNEL.sendToServer(message);
-    }
-    
-    public static <MSG> void sendNonLocal(MSG msg, ServerPlayer player) 
-    {
-        CHANNEL.sendTo(msg, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
-    }
-    
-    public static <MSG> void sendToAll(MSG message)
-    {
-    	for(ServerPlayer player : ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayers()) 
-    	{
-    		CHANNEL.sendTo(message, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
-    	}
-    }
+
+	public static void sendToServer(CustomPacketPayload payload)
+	{
+		PacketDistributor.sendToServer(payload);
+	}
+
+	public static void sendNonLocal(CustomPacketPayload payload, ServerPlayer player)
+	{
+		PacketDistributor.sendToPlayer(player, payload);
+	}
+
+	public static void sendToAll(CustomPacketPayload payload)
+	{
+		PacketDistributor.sendToAllPlayers(payload);
+	}
+
+	public static void sendToTrackingAndSelf(Entity entity, CustomPacketPayload payload)
+	{
+		PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, payload);
+	}
 }

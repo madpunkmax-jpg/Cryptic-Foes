@@ -37,7 +37,7 @@ public class SilencingBlendItem extends Item
 			CrypticUtil.setBlockSilence(level, pos);
 			if(player instanceof ServerPlayer serverPlayer)
 			{
-				CrypticCriteriaTriggers.SILENCING_BLEND.trigger(serverPlayer);
+				CrypticCriteriaTriggers.SILENCING_BLEND.get().trigger(serverPlayer);
 			}
 			return InteractionResult.SUCCESS;
 		}

@@ -1,8 +1,6 @@
 package com.min01.crypticfoes.entity;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -12,9 +10,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkHooks;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 public class CameraShakeEntity extends Entity 
 {
@@ -60,12 +57,12 @@ public class CameraShakeEntity extends Entity
     }
 
     @Override
-    protected void defineSynchedData()
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
-        this.entityData.define(RADIUS, 10.0F);
-        this.entityData.define(MAGNITUDE, 1.0F);
-        this.entityData.define(DURATION, 0);
-        this.entityData.define(FADE_DURATION, 5);
+        builder.define(RADIUS, 10.0F);
+        builder.define(MAGNITUDE, 1.0F);
+        builder.define(DURATION, 0);
+        builder.define(FADE_DURATION, 5);
     }
 
     public float getRadius() 
@@ -126,12 +123,6 @@ public class CameraShakeEntity extends Entity
         compound.putInt("duration", this.getDuration());
         compound.putInt("fadeDuration", this.getFadeDuration());
         compound.putInt("tickCount", this.tickCount);
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() 
-    {
-        return NetworkHooks.getEntitySpawningPacket(this);
     }
 
     public static void cameraShake(Level world, Vec3 position, float radius, float magnitude, int duration, int fadeDuration)

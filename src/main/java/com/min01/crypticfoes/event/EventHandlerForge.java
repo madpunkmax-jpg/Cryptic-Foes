@@ -1,9 +1,10 @@
 package com.min01.crypticfoes.event;
 
+import java.util.List;
+
 import com.min01.crypticfoes.CrypticFoes;
 import com.min01.crypticfoes.advancements.CrypticCriteriaTriggers;
-import com.min01.crypticfoes.capabilties.IRollingCapability;
-import com.min01.crypticfoes.capabilties.RollingCapabilityImpl;
+import com.min01.crypticfoes.capabilties.CrypticCapabilities;
 import com.min01.crypticfoes.effect.CrypticEffects;
 import com.min01.crypticfoes.entity.AbstractAnimatableMonster;
 import com.min01.crypticfoes.entity.living.BumpyEntity;
@@ -30,24 +31,25 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraftforge.common.ToolActions;
-import net.minecraftforge.event.PlayLevelSoundEvent;
-import net.minecraftforge.event.TickEvent.LevelTickEvent;
-import net.minecraftforge.event.TickEvent.Phase;
-import net.minecraftforge.event.TickEvent.PlayerTickEvent;
-import net.minecraftforge.event.TickEvent.Type;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.event.entity.living.ShieldBlockEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-@Mod.EventBusSubscriber(modid = CrypticFoes.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
-public class EventHandlerForge 
+@EventBusSubscriber(modid = CrypticFoes.MODID)
+public class EventHandlerForge
 {
 	@SubscribeEvent
 	public static void onPlayLevelSoundAtPosition(PlayLevelSoundEvent.AtPosition event)
@@ -63,7 +65,7 @@ public class EventHandlerForge
 		{
 			for(Entity entity : CrypticUtil.getAllEntities(level))
 			{
-				if(sound.get() != SoundEvents.BELL_BLOCK || !blockPos.closerToCenterThan(entity.position(), 40) || !(entity instanceof HowlerEntity howler) || !howler.isHowlerSleeping() || howler.getAnimationState() != 1 || howler.level.dimension() != level.dimension())
+				if(sound.value() != SoundEvents.BELL_BLOCK || !blockPos.closerToCenterThan(entity.position(), 40) || !(entity instanceof HowlerEntity howler) || !howler.isHowlerSleeping() || howler.getAnimationState() != 1 || howler.level.dimension() != level.dimension())
 				{
 					continue;
 				}
@@ -74,7 +76,7 @@ public class EventHandlerForge
 			}
 		}
 	}
-	
+
 	@SubscribeEvent
 	public static void onPlayLevelSoundAtEntity(PlayLevelSoundEvent.AtEntity event)
 	{
@@ -85,7 +87,7 @@ public class EventHandlerForge
 		{
 			for(Entity entity : CrypticUtil.getAllEntities(level))
 			{
-				if(!sound.get().getLocation().toString().contains("goat_horn") || !blockPos.closerToCenterThan(entity.position(), 40) || !(entity instanceof HowlerEntity howler) || !howler.isHowlerSleeping() || howler.getAnimationState() != 1 || howler.level.dimension() != level.dimension())
+				if(!sound.value().getLocation().toString().contains("goat_horn") || !blockPos.closerToCenterThan(entity.position(), 40) || !(entity instanceof HowlerEntity howler) || !howler.isHowlerSleeping() || howler.getAnimationState() != 1 || howler.level.dimension() != level.dimension())
 				{
 					continue;
 				}
@@ -93,7 +95,7 @@ public class EventHandlerForge
 			}
 		}
 	}
-	
+
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void onLivingDeath(LivingDeathEvent event)
 	{
@@ -108,122 +110,141 @@ public class EventHandlerForge
 			}
 		}
 	}
-	
+
 	@SubscribeEvent
-	public static void onShieldBlock(ShieldBlockEvent event)
+	public static void onShieldBlock(LivingShieldBlockEvent event)
 	{
 		DamageSource source = event.getDamageSource();
 		Entity entity = source.getDirectEntity();
-		if(entity instanceof BumpyEntity bumpy)
+		if(entity instanceof BumpyEntity bumpy && event.getBlocked())
 		{
 			bumpy.stun();
 		}
 	}
-	
+
 	@SubscribeEvent
-	public static void onPlayerTick(PlayerTickEvent event)
+	public static void onLivingFall(LivingFallEvent event)
 	{
-		if(event.player.level.isClientSide || event.phase != Phase.END)
+		if(event.getEntity() instanceof Player player && !player.level().isClientSide)
+		{
+			if(event.getDistance() > 3.0F)
+			{
+				wakeNearbySleepingHowlers(player.level(), player.blockPosition(), 12.0D);
+			}
+			else if(!player.isDiscrete())
+			{
+				wakeNearbySleepingHowlers(player.level(), player.blockPosition(), 6.0D);
+			}
+		}
+	}
+
+	@SubscribeEvent
+	public static void onBlockBreak(BlockEvent.BreakEvent event)
+	{
+		if(!event.getLevel().isClientSide())
+		{
+			wakeNearbySleepingHowlers((Level) event.getLevel(), event.getPos(), 12.0D);
+		}
+	}
+
+	private static void wakeNearbySleepingHowlers(Level level, BlockPos pos, double radius)
+	{
+		List<HowlerEntity> howlers = level.getEntitiesOfClass(HowlerEntity.class, new AABB(pos).inflate(radius), HowlerEntity::isHowlerSleeping);
+		howlers.forEach(HowlerEntity::awake);
+	}
+
+	@SubscribeEvent
+	public static void onPlayerTick(PlayerTickEvent.Post event)
+	{
+		Player player = event.getEntity();
+		if(player.level().isClientSide)
 		{
 			return;
 		}
-		Player player = event.player;
-		player.getCapability(RollingCapabilityImpl.ROLLING).ifPresent(IRollingCapability::tick);
+		player.getData(CrypticCapabilities.ROLLING).tick();
 	}
-	
+
 	@SubscribeEvent
-	public static void onLevelTick(LevelTickEvent event)
+	public static void onLevelTick(LevelTickEvent.Post event)
 	{
-		if(event.phase == Phase.END && event.type == Type.LEVEL)
-		{
-			CrypticUtil.removeSilencedBlocks(event.level);
-		}
+		CrypticUtil.removeSilencedBlocks(event.getLevel());
 	}
-	
+
 	@SubscribeEvent
 	public static void onLivingKnockback(LivingKnockBackEvent event)
 	{
 		LivingEntity entity = event.getEntity();
-		entity.getCapability(RollingCapabilityImpl.ROLLING).ifPresent(t -> 
+		if(entity.getData(CrypticCapabilities.ROLLING).isRolling())
 		{
-			if(t.isRolling())
-			{
-				event.setCanceled(true);
-			}
-		});
+			event.setCanceled(true);
+		}
 	}
-	
+
 	@SubscribeEvent
-	public static void onLivingDamage(LivingDamageEvent event)
+	public static void onLivingDamage(LivingDamageEvent.Pre event)
 	{
 		LivingEntity entity = event.getEntity();
-		entity.getCapability(RollingCapabilityImpl.ROLLING).ifPresent(t -> 
+		if(entity.getData(CrypticCapabilities.ROLLING).isRolling())
 		{
-			if(t.isRolling())
-			{
-				event.setAmount(event.getAmount() * 0.7F);
-			}
-		});
-		if(entity.hasEffect(CrypticEffects.STUNNED.get()))
+			event.setNewDamage(event.getNewDamage() * 0.7F);
+		}
+		if(entity.hasEffect(CrypticEffects.STUNNED))
 		{
-			entity.removeEffect(CrypticEffects.STUNNED.get());
+			entity.removeEffect(CrypticEffects.STUNNED);
 			if(!entity.level.isClientSide)
 	    	{
 	    		CrypticNetwork.sendToAll(new UpdateStunnedEffectPacket(entity.getUUID(), 0, 0, true));
 	    	}
 		}
 	}
-	
+
     @SubscribeEvent
-    public static void onMobEffectAdded(MobEffectEvent.Added event) 
+    public static void onMobEffectAdded(MobEffectEvent.Added event)
     {
     	LivingEntity living = event.getEntity();
     	MobEffectInstance instance = event.getEffectInstance();
-    	if(instance != null && instance.getEffect() == CrypticEffects.STUNNED.get() && !living.level.isClientSide)
+    	if(instance != null && instance.getEffect() == CrypticEffects.STUNNED && !living.level.isClientSide)
     	{
     		CrypticNetwork.sendToAll(new UpdateStunnedEffectPacket(living.getUUID(), instance.getAmplifier(), instance.getDuration(), false));
     	}
     }
-    
+
     @SubscribeEvent
-    public static void onMobEffectRemove(MobEffectEvent.Remove event) 
+    public static void onMobEffectRemove(MobEffectEvent.Remove event)
     {
     	LivingEntity living = event.getEntity();
     	MobEffectInstance instance = event.getEffectInstance();
-    	if(instance != null && instance.getEffect() == CrypticEffects.STUNNED.get() && !living.level.isClientSide)
+    	if(instance != null && instance.getEffect() == CrypticEffects.STUNNED && !living.level.isClientSide)
     	{
     		CrypticNetwork.sendToAll(new UpdateStunnedEffectPacket(living.getUUID(), instance.getAmplifier(), instance.getDuration(), true));
     	}
     }
-    
+
     @SubscribeEvent
-    public static void onMobEffectExpired(MobEffectEvent.Expired event) 
+    public static void onMobEffectExpired(MobEffectEvent.Expired event)
     {
     	LivingEntity living = event.getEntity();
     	MobEffectInstance instance = event.getEffectInstance();
-    	if(instance != null && instance.getEffect() == CrypticEffects.STUNNED.get() && !living.level.isClientSide)
+    	if(instance != null && instance.getEffect() == CrypticEffects.STUNNED && !living.level.isClientSide)
     	{
     		CrypticNetwork.sendToAll(new UpdateStunnedEffectPacket(living.getUUID(), instance.getAmplifier(), instance.getDuration(), true));
     	}
     }
-	
+
 	@SubscribeEvent
 	public static void onRightClickItem(PlayerInteractEvent.RightClickItem event)
 	{
 		LivingEntity entity = event.getEntity();
-		if(entity.hasEffect(CrypticEffects.STUNNED.get()))
+		if(entity.hasEffect(CrypticEffects.STUNNED))
 		{
 			event.setCanceled(true);
 		}
-		entity.getCapability(RollingCapabilityImpl.ROLLING).ifPresent(t -> 
+		if(entity.getData(CrypticCapabilities.ROLLING).isRolling())
 		{
-			if(t.isRolling())
-			{
-				event.setCanceled(true);
-			}
-		});
+			event.setCanceled(true);
+		}
 	}
-	
+
 	@SubscribeEvent
 	public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event)
 	{
@@ -231,24 +252,21 @@ public class EventHandlerForge
 		Level level = event.getLevel();
 		BlockPos pos = event.getPos();
 		ItemStack stack = event.getItemStack();
-		if(player.hasEffect(CrypticEffects.STUNNED.get()))
+		if(player.hasEffect(CrypticEffects.STUNNED))
 		{
 			event.setCanceled(true);
 		}
-		player.getCapability(RollingCapabilityImpl.ROLLING).ifPresent(t -> 
+		if(player.getData(CrypticCapabilities.ROLLING).isRolling())
 		{
-			if(t.isRolling())
-			{
-				event.setCanceled(true);
-			}
-		});
+			event.setCanceled(true);
+		}
 		if(CrypticUtil.isBlockSilenced(level, pos))
 		{
 			if(player instanceof ServerPlayer serverPlayer)
 			{
-				CrypticCriteriaTriggers.ITEM_USED_ON_SILENCED_BLOCK.trigger(serverPlayer, pos, stack);
+				CrypticCriteriaTriggers.ITEM_USED_ON_SILENCED_BLOCK.get().trigger(serverPlayer, pos, stack);
 			}
-			if(stack.canPerformAction(ToolActions.AXE_WAX_OFF))
+			if(stack.canPerformAction(ItemAbilities.AXE_WAX_OFF))
 			{
 				CrypticUtil.removeSilencedBlock(level, pos);
 				BlockState state = level.getBlockState(pos);
@@ -259,10 +277,7 @@ public class EventHandlerForge
 				level.playSound(player, pos, CrypticSounds.SILENCING_BLEND_OFF.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
 				level.levelEvent(player, 3004, pos, 0);
 				level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, state));
-				stack.hurtAndBreak(1, player, entity ->
-				{
-					entity.broadcastBreakEvent(event.getHand());
-				});
+				stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(event.getHand()));
 				player.swing(event.getHand());
 				event.setCanceled(true);
 				event.setCancellationResult(InteractionResult.sidedSuccess(player.level.isClientSide));

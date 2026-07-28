@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.min01.crypticfoes.capabilties.RollingCapabilityImpl;
+import com.min01.crypticfoes.capabilties.CrypticCapabilities;
 import com.min01.crypticfoes.entity.CrypticEntities;
 import com.min01.crypticfoes.entity.projectile.HowlerScreamEntity;
 import com.min01.crypticfoes.misc.CrypticTags;
@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -26,17 +27,14 @@ public class MixinPlayer
 	private void crypticfoes$rollingAllowWalkOffEdge(CallbackInfoReturnable<Boolean> cir)
 	{
 		Player player = Player.class.cast(this);
-		player.getCapability(RollingCapabilityImpl.ROLLING).ifPresent(cap ->
+		if(player.getData(CrypticCapabilities.ROLLING).isRolling())
 		{
-			if(cap.isRolling())
-			{
-				cir.setReturnValue(false);
-			}
-		});
+			cir.setReturnValue(false);
+		}
 	}
 	
 	@Inject(at = @At("HEAD"), method = "eat", cancellable = true)
-	private void eat(Level level, ItemStack stack, CallbackInfoReturnable<ItemStack> cir)
+	private void eat(Level level, ItemStack stack, FoodProperties foodProperties, CallbackInfoReturnable<ItemStack> cir)
 	{
 		Player player = Player.class.cast(this);
 		if(stack.is(CrypticTags.BURP_FOODS))
@@ -51,8 +49,8 @@ public class MixinPlayer
 			scream.setStunDuration(20);
 			scream.setRange(0.06F - 0.0005F);
 			level.addFreshEntity(scream);
-			
-			player.getFoodData().eat(stack.getItem(), stack, player);
+
+			player.getFoodData().eat(foodProperties);
 			player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
 			level.playSound(null, player.getX(), player.getY(), player.getZ(), CrypticSounds.CAVE_SALAD_BURP.get(), SoundSource.PLAYERS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
 			if(player instanceof ServerPlayer serverPlayer) 

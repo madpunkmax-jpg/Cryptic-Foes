@@ -1,17 +1,10 @@
 package com.min01.crypticfoes.capabilties;
 
-import com.min01.crypticfoes.CrypticFoes;
-
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.common.capabilities.AutoRegisterCapability;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
+import net.neoforged.neoforge.common.util.INBTSerializable;
 
-@AutoRegisterCapability
-public interface IRollingCapability extends ICapabilitySerializable<CompoundTag>
+public interface IRollingCapability extends INBTSerializable<CompoundTag>
 {
-	ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "rolling");
-
 	void tick();
 	
 	void setRolling(boolean value);

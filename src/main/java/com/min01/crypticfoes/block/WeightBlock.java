@@ -3,6 +3,8 @@ package com.min01.crypticfoes.block;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -21,13 +23,21 @@ import net.minecraft.world.level.block.state.StateDefinition;
 
 public class WeightBlock extends HorizontalDirectionalBlock implements Fallable
 {
-	public WeightBlock(Properties pProperties) 
+	public static final MapCodec<WeightBlock> CODEC = simpleCodec(WeightBlock::new);
+
+	public WeightBlock(Properties pProperties)
 	{
 		super(pProperties);
 	}
-	
+
 	@Override
-	public BlockState getStateForPlacement(BlockPlaceContext pContext) 
+	protected MapCodec<? extends HorizontalDirectionalBlock> codec()
+	{
+		return CODEC;
+	}
+
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext pContext)
 	{
 		return this.defaultBlockState().setValue(FACING, pContext.getHorizontalDirection().getOpposite());
 	}

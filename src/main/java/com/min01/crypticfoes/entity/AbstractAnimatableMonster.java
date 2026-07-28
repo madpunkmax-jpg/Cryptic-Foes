@@ -24,7 +24,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
@@ -47,9 +46,8 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
 
 public abstract class AbstractAnimatableMonster extends Monster implements IAnimatable
 {
@@ -73,7 +71,7 @@ public abstract class AbstractAnimatableMonster extends Monster implements IAnim
 		{
 			this.moveControl = new AnimationSwimmingMoveControl<>(this);
 			this.lookControl = new SmoothSwimmingLookControl(this, 10);
-			this.setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
+			this.setPathfindingMalus(PathType.WATER, 0.0F);
 		}
 		else if(this.getMobClassification() == MobClassification.AIR)
 		{
@@ -89,17 +87,17 @@ public abstract class AbstractAnimatableMonster extends Monster implements IAnim
 	}
 	
 	@Override
-	protected void defineSynchedData()
+	protected void defineSynchedData(SynchedEntityData.Builder builder)
 	{
-		super.defineSynchedData();
-		this.entityData.define(ANIMATION_STATE, 0);
-		this.entityData.define(ANIMATION_TICK, 0);
-		this.entityData.define(STOP_LOOK_TICK, 0);
-		this.entityData.define(STOP_MOVE_TICK, 0);
-		this.entityData.define(IS_TARGET_VALID, false);
-		this.entityData.define(IS_ANIMATION_PLAYING, false);
-		this.entityData.define(IS_SWIM, true);
-		this.entityData.define(IS_FLYING, true);
+		super.defineSynchedData(builder);
+		builder.define(ANIMATION_STATE, 0);
+		builder.define(ANIMATION_TICK, 0);
+		builder.define(STOP_LOOK_TICK, 0);
+		builder.define(STOP_MOVE_TICK, 0);
+		builder.define(IS_TARGET_VALID, false);
+		builder.define(IS_ANIMATION_PLAYING, false);
+		builder.define(IS_SWIM, true);
+		builder.define(IS_FLYING, true);
 	}
 	
 	@Override
@@ -225,18 +223,6 @@ public abstract class AbstractAnimatableMonster extends Monster implements IAnim
 	}
 	
 	@Override
-	public boolean canBreatheUnderwater() 
-	{
-		return this.getMobClassification() == MobClassification.WATER;
-	}
-
-	@Override
-	public MobType getMobType()
-	{
-		return this.getMobClassification() == MobClassification.WATER ? MobType.WATER : super.getMobType();
-	}
-
-	@Override
 	public boolean checkSpawnObstruction(LevelReader pLevel)
 	{
 		if(this.getMobClassification() == MobClassification.WATER)
@@ -288,7 +274,7 @@ public abstract class AbstractAnimatableMonster extends Monster implements IAnim
     	{
         	if(this.isEffectiveAi() && this.isInWater() && this.isSwim())
         	{
-        		this.moveRelative((float) (this.getSpeed() * this.getAttributeValue(ForgeMod.SWIM_SPEED.get())), pTravelVector);
+        		this.moveRelative((float) (this.getSpeed() * this.getAttributeValue(Attributes.WATER_MOVEMENT_EFFICIENCY)), pTravelVector);
         		this.move(MoverType.SELF, this.getDeltaMovement());
         		this.setDeltaMovement(this.getDeltaMovement().scale(0.9F));
         	}

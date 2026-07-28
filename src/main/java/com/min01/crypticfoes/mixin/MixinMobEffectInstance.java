@@ -16,7 +16,7 @@ public class MixinMobEffectInstance
 	private void isVisible(CallbackInfoReturnable<Boolean> cir)
 	{
 		MobEffectInstance instance = MobEffectInstance.class.cast(this);
-		if(instance.getEffect() == CrypticEffects.STUNNED.get())
+		if(instance.getEffect() == CrypticEffects.STUNNED)
 		{
 			cir.setReturnValue(false);
 		}

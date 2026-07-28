@@ -1,42 +1,37 @@
 package com.min01.crypticfoes.network;
 
-import java.util.function.Supplier;
-
+import com.min01.crypticfoes.CrypticFoes;
 import com.min01.crypticfoes.util.CrypticUtil;
 
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class UpdateSilencedBlocksPacket 
+public record UpdateSilencedBlocksPacket(BlockPos pos) implements CustomPacketPayload
 {
-	public final BlockPos pos;
+	public static final Type<UpdateSilencedBlocksPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "update_silenced_blocks"));
 
-	public UpdateSilencedBlocksPacket(BlockPos pos) 
+	public static final StreamCodec<ByteBuf, UpdateSilencedBlocksPacket> STREAM_CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, UpdateSilencedBlocksPacket::pos,
+			UpdateSilencedBlocksPacket::new);
+
+	@Override
+	public Type<? extends CustomPacketPayload> type()
 	{
-		this.pos = pos;
+		return TYPE;
 	}
 
-	public static UpdateSilencedBlocksPacket read(FriendlyByteBuf buf)
+	public static void handle(UpdateSilencedBlocksPacket message, IPayloadContext context)
 	{
-		return new UpdateSilencedBlocksPacket(buf.readBlockPos());
-	}
-
-	public void write(FriendlyByteBuf buf)
-	{
-		buf.writeBlockPos(this.pos);
-	}
-
-	public static boolean handle(UpdateSilencedBlocksPacket message, Supplier<NetworkEvent.Context> ctx)
-	{
-		ctx.get().enqueueWork(() ->
+		context.enqueueWork(() ->
 		{
-			if(ctx.get().getDirection().getReceptionSide().isClient() && !CrypticUtil.SILENCED_BLOCKS.contains(message.pos))
+			if(!CrypticUtil.SILENCED_BLOCKS.contains(message.pos))
 			{
 				CrypticUtil.SILENCED_BLOCKS.add(message.pos);
 			}
 		});
-		ctx.get().setPacketHandled(true);
-		return true;
 	}
 }

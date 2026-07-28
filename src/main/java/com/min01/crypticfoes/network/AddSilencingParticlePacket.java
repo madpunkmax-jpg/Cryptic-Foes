@@ -1,48 +1,40 @@
 package com.min01.crypticfoes.network;
 
-import java.util.function.Supplier;
-
+import com.min01.crypticfoes.CrypticFoes;
 import com.min01.crypticfoes.particle.CrypticParticles;
 import com.min01.crypticfoes.util.CrypticUtil;
 
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ParticleUtils;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class AddSilencingParticlePacket 
+public record AddSilencingParticlePacket(BlockPos blockPos) implements CustomPacketPayload
 {
-	private final BlockPos blockPos;
+	public static final Type<AddSilencingParticlePacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "add_silencing_particle"));
 
-	public AddSilencingParticlePacket(BlockPos blockPos) 
+	public static final StreamCodec<ByteBuf, AddSilencingParticlePacket> STREAM_CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, AddSilencingParticlePacket::blockPos,
+			AddSilencingParticlePacket::new);
+
+	@Override
+	public Type<? extends CustomPacketPayload> type()
 	{
-		this.blockPos = blockPos;
+		return TYPE;
 	}
 
-	public static AddSilencingParticlePacket read(FriendlyByteBuf buf)
+	public static void handle(AddSilencingParticlePacket message, IPayloadContext context)
 	{
-		return new AddSilencingParticlePacket(buf.readBlockPos());
-	}
-
-	public void write(FriendlyByteBuf buf)
-	{
-		buf.writeBlockPos(this.blockPos);
-	}
-
-	public static boolean handle(AddSilencingParticlePacket message, Supplier<NetworkEvent.Context> ctx)
-	{
-		ctx.get().enqueueWork(() ->
+		context.enqueueWork(() ->
 		{
-			if(ctx.get().getDirection().getReceptionSide().isClient())
+			CrypticUtil.getClientLevel(t ->
 			{
-				CrypticUtil.getClientLevel(t -> 
-				{
-		            ParticleUtils.spawnParticlesOnBlockFaces(t, message.blockPos, CrypticParticles.SILENCING.get(), UniformInt.of(3, 5));
-				});
-			}
+	            ParticleUtils.spawnParticlesOnBlockFaces(t, message.blockPos, CrypticParticles.SILENCING.get(), UniformInt.of(3, 5));
+			});
 		});
-		ctx.get().setPacketHandled(true);
-		return true;
 	}
 }

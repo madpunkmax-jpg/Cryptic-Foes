@@ -2,9 +2,6 @@ package com.min01.crypticfoes.capabilties;
 
 import java.util.List;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import com.min01.crypticfoes.enchantment.CrypticEnchantments;
 import com.min01.crypticfoes.item.CrypticItems;
 import com.min01.crypticfoes.network.CrypticNetwork;
@@ -12,23 +9,19 @@ import com.min01.crypticfoes.network.UpdateRollingCapabilityPacket;
 import com.min01.crypticfoes.network.UpdateRollingSpeedPacket;
 import com.min01.crypticfoes.util.CrypticUtil;
 
-import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.network.PacketDistributor;
 
 public class RollingCapabilityImpl implements IRollingCapability
 {
-	public static final Capability<IRollingCapability> ROLLING = CapabilityManager.get(new CapabilityToken<>() {});
-
 	private float rollingSpeed;
 	private float rollingYaw;
 	private boolean isRolling;
@@ -42,7 +35,7 @@ public class RollingCapabilityImpl implements IRollingCapability
 	}
 	
 	@Override
-	public CompoundTag serializeNBT() 
+	public CompoundTag serializeNBT(HolderLookup.Provider provider)
 	{
 		CompoundTag nbt = new CompoundTag();
 		nbt.putBoolean("isRolling", this.isRolling);
@@ -54,7 +47,7 @@ public class RollingCapabilityImpl implements IRollingCapability
 	}
 
 	@Override
-	public void deserializeNBT(CompoundTag nbt)
+	public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt)
 	{
 		this.setRolling(nbt.getBoolean("isRolling"));
 		this.rollingTick = nbt.getInt("RollingTick");
@@ -92,7 +85,8 @@ public class RollingCapabilityImpl implements IRollingCapability
 				this.setRolling(true);
 				this.rollingTick++;
 				float speed = 3.5F;
-				int level = living.getItemBySlot(EquipmentSlot.CHEST).getEnchantmentLevel(CrypticEnchantments.ACCELERATE.get());
+				Holder<Enchantment> accelerate = this.entity.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(CrypticEnchantments.ACCELERATE);
+				int level = living.getItemBySlot(EquipmentSlot.CHEST).getEnchantmentLevel(accelerate);
 				if(level > 0)
 				{
 					speed += CrypticUtil.percent(this.rollingTick / 20.0F, 15 * level);
@@ -121,7 +115,8 @@ public class RollingCapabilityImpl implements IRollingCapability
 	public int getMaxRollingTick(LivingEntity living)
 	{
 		int tick = 140;
-		int level = living.getItemBySlot(EquipmentSlot.CHEST).getEnchantmentLevel(CrypticEnchantments.PATIENCE.get());
+		Holder<Enchantment> patience = living.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(CrypticEnchantments.PATIENCE);
+		int level = living.getItemBySlot(EquipmentSlot.CHEST).getEnchantmentLevel(patience);
 		tick += (40 * level);
 		return tick;
 	}
@@ -192,25 +187,19 @@ public class RollingCapabilityImpl implements IRollingCapability
 		return this.rollingSpeed;
 	}
 	
-	private void sendSpeedUpdatePacket() 
+	private void sendSpeedUpdatePacket()
 	{
 		if(!this.entity.level.isClientSide)
 		{
-			CrypticNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this.entity), new UpdateRollingSpeedPacket(this.entity.getUUID(), this.rollingSpeed));
-		}
-	}
-	
-	private void sendUpdatePacket() 
-	{
-		if(!this.entity.level.isClientSide)
-		{
-			CrypticNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this.entity), new UpdateRollingCapabilityPacket(this.entity.getUUID(), this.isRolling, this.rollingTick, this.rollingYaw));
+			CrypticNetwork.sendToTrackingAndSelf(this.entity, new UpdateRollingSpeedPacket(this.entity.getUUID(), this.rollingSpeed));
 		}
 	}
 
-	@Override
-	public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) 
+	private void sendUpdatePacket()
 	{
-		return ROLLING.orEmpty(cap, LazyOptional.of(() -> this));
+		if(!this.entity.level.isClientSide)
+		{
+			CrypticNetwork.sendToTrackingAndSelf(this.entity, new UpdateRollingCapabilityPacket(this.entity.getUUID(), this.isRolling, this.rollingTick, this.rollingYaw));
+		}
 	}
 }

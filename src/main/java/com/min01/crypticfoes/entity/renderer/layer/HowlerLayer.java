@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 
 public class HowlerLayer extends RenderLayer<HowlerEntity, HowlerModel>
 {
@@ -26,7 +27,7 @@ public class HowlerLayer extends RenderLayer<HowlerEntity, HowlerModel>
 		if(!entity.isInvisible())
 		{
 			VertexConsumer consumer = bufferIn.getBuffer(RenderType.eyes(ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "textures/entity/howler_layer.png")));
-			this.getParentModel().renderToBuffer(poseStack, consumer, packedLightIn, LivingEntityRenderer.getOverlayCoords(entity, 0.0F), 1.0F, 1.0F, 1.0F, 1.0F);
+			this.getParentModel().renderToBuffer(poseStack, consumer, packedLightIn, LivingEntityRenderer.getOverlayCoords(entity, 0.0F), FastColor.ARGB32.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F));
 		}
 	}
 }

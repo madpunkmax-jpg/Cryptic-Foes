@@ -4,5 +4,11 @@ import net.minecraft.world.level.block.SkullBlock;
 
 public enum CrypticSkullTypes implements SkullBlock.Type
 {
-	HOWLER
+	HOWLER;
+
+	@Override
+	public String getSerializedName()
+	{
+		return this.name().toLowerCase();
+	}
 }

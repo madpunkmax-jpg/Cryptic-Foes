@@ -3,10 +3,10 @@
 	"minVersion": "0.8",
 	"package": "com.min01.crypticfoes.mixin",
 	"plugin": "com.min01.crypticfoes.misc.CrypticMixinPlugin",
-	"compatibilityLevel": "JAVA_17",
+	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"MixinVibrationSystem",
-		"MixinIForgeBlockState",
+		"MixinBlockState",
 		"MixinPlayer",
 		"MixinMobEffectInstance"
 	],
@@ -23,6 +23,5 @@
 	},
 	"overwrites": {
 		"requireAnnotations": true
-	},
-	"refmap": "crypticfoes.refmap.json"
+	}
 }

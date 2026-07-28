@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -55,7 +56,7 @@ public class GlowingLayer<T extends Entity, M extends EntityModel<T>> extends Re
 	{
 		VertexConsumer consumer = bufferSource.getBuffer(this.getRenderType(texture));
 		int overlayCoords = entity instanceof LivingEntity living ? LivingEntityRenderer.getOverlayCoords(living, 0.0F) : OverlayTexture.NO_OVERLAY;
-		model.renderToBuffer(poseStack, consumer, packedLight, overlayCoords, r, g, b, this.getAlpha(entity));
+		model.renderToBuffer(poseStack, consumer, packedLight, overlayCoords, FastColor.ARGB32.colorFromFloat(this.getAlpha(entity), r, g, b));
 	}
 	
 	public RenderType getRenderType(ResourceLocation texture)

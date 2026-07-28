@@ -5,7 +5,7 @@ import com.min01.crypticfoes.entity.CrypticEntities;
 import com.min01.crypticfoes.entity.projectile.HowlerScreamEntity;
 import com.min01.crypticfoes.sound.CrypticSounds;
 
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
 public class MonstrousHornItem extends Item
@@ -87,7 +88,7 @@ public class MonstrousHornItem extends Item
 						}
 						if(stunCount >= 10 && pEntity instanceof ServerPlayer serverPlayer)
 						{
-							CrypticCriteriaTriggers.STUNNING_SPEECH.trigger(serverPlayer);
+							CrypticCriteriaTriggers.STUNNING_SPEECH.get().trigger(serverPlayer);
 						}
 					}
 					else
@@ -135,78 +136,66 @@ public class MonstrousHornItem extends Item
 	
     public static boolean isScream(ItemStack stack)
     {
-        CompoundTag tag = stack.getTag();
-        return tag != null ? tag.getBoolean("isScream") : false;
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getBoolean("isScream");
     }
 
     public static void setScream(ItemStack stack, boolean scream)
     {
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.putBoolean("isScream", scream);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean("isScream", scream));
     }
-    
+
     public static int getStunCount(ItemStack stack)
     {
-        CompoundTag tag = stack.getTag();
-        return tag != null ? tag.getInt("StunCount") : 0;
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("StunCount");
     }
 
     public static void setStunCount(ItemStack stack, int tick)
     {
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.putInt("StunCount", tick);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt("StunCount", tick));
     }
-    
+
     public static int getScreamTick(ItemStack stack)
     {
-        CompoundTag tag = stack.getTag();
-        return tag != null ? tag.getInt("ScreamTick") : 0;
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("ScreamTick");
     }
 
     public static void setScreamTick(ItemStack stack, int tick)
     {
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.putInt("ScreamTick", tick);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt("ScreamTick", tick));
     }
-    
+
     public static int getHornChargeTick(ItemStack stack)
     {
-        CompoundTag tag = stack.getTag();
-        return tag != null ? tag.getInt("HornChargeTick") : 0;
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("HornChargeTick");
     }
 
     public static void setHornChargeTick(ItemStack stack, int tick)
     {
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.putInt("HornChargeTick", tick);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt("HornChargeTick", tick));
         if(tick % 3 == 0)
         {
         	setCurrentHornCharge(stack, getCurrentHornCharge(stack) - 1);
         }
     }
-    
+
     public static int getCurrentHornCharge(ItemStack stack)
     {
-        CompoundTag tag = stack.getTag();
-        return tag != null ? tag.getInt("CurrentHornCharge") : 0;
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("CurrentHornCharge");
     }
 
     public static void setCurrentHornCharge(ItemStack stack, int charge)
     {
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.putInt("CurrentHornCharge", charge);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt("CurrentHornCharge", charge));
     }
-	
+
     public static int getHornCharge(ItemStack stack)
     {
-        CompoundTag tag = stack.getTag();
-        return tag != null ? tag.getInt("HornCharge") : 0;
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("HornCharge");
     }
 
     public static void setHornCharge(ItemStack stack, int charge)
     {
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.putInt("HornCharge", charge);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt("HornCharge", charge));
     }
 	
 	@Override
@@ -216,7 +205,7 @@ public class MonstrousHornItem extends Item
 	}
 	
 	@Override
-	public int getUseDuration(ItemStack pStack)
+	public int getUseDuration(ItemStack pStack, LivingEntity pEntity)
 	{
 		return 72000;
 	}

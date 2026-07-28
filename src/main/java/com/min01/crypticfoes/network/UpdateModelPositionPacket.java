@@ -1,56 +1,54 @@
 package com.min01.crypticfoes.network;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 
+import com.min01.crypticfoes.CrypticFoes;
 import com.min01.crypticfoes.entity.IAnimatable;
-import com.min01.crypticfoes.misc.CrypticEntityDataSerializers;
 import com.min01.crypticfoes.util.CrypticUtil;
 
-import net.minecraft.network.FriendlyByteBuf;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class UpdateModelPositionPacket 
+public record UpdateModelPositionPacket(UUID entityUUID, Vec3 pos, String partName) implements CustomPacketPayload
 {
-	private final UUID entityUUID;
-	private final Vec3 pos;
-	private final String partName;
+	public static final Type<UpdateModelPositionPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "update_model_position"));
 
-	public UpdateModelPositionPacket(UUID uuid, Vec3 pos, String partName) 
+	private static final StreamCodec<ByteBuf, Vec3> VEC3_STREAM_CODEC = StreamCodec.composite(
+			ByteBufCodecs.DOUBLE, Vec3::x,
+			ByteBufCodecs.DOUBLE, Vec3::y,
+			ByteBufCodecs.DOUBLE, Vec3::z,
+			Vec3::new);
+
+	public static final StreamCodec<ByteBuf, UpdateModelPositionPacket> STREAM_CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, UpdateModelPositionPacket::entityUUID,
+			VEC3_STREAM_CODEC, UpdateModelPositionPacket::pos,
+			ByteBufCodecs.STRING_UTF8, UpdateModelPositionPacket::partName,
+			UpdateModelPositionPacket::new);
+
+	@Override
+	public Type<? extends CustomPacketPayload> type()
 	{
-		this.entityUUID = uuid;
-		this.pos = pos;
-		this.partName = partName;
+		return TYPE;
 	}
 
-	public static UpdateModelPositionPacket read(FriendlyByteBuf buf)
+	public static void handle(UpdateModelPositionPacket message, IPayloadContext context)
 	{
-		return new UpdateModelPositionPacket(buf.readUUID(), CrypticEntityDataSerializers.readVec3(buf), buf.readUtf());
-	}
-
-	public void write(FriendlyByteBuf buf)
-	{
-		buf.writeUUID(this.entityUUID);
-		CrypticEntityDataSerializers.writeVec3(buf, this.pos);
-		buf.writeUtf(this.partName);
-	}
-
-	public static boolean handle(UpdateModelPositionPacket message, Supplier<NetworkEvent.Context> ctx)
-	{
-		ctx.get().enqueueWork(() ->
+		context.enqueueWork(() ->
 		{
-			if(ctx.get().getDirection().getReceptionSide().isServer())
+			ServerPlayer sender = (ServerPlayer) context.player();
+			Entity entity = CrypticUtil.getEntityByUUID(sender.level(), message.entityUUID);
+			if(entity instanceof IAnimatable mob)
 			{
-				Entity entity = CrypticUtil.getEntityByUUID(ctx.get().getSender().level, message.entityUUID);
-				if(entity instanceof IAnimatable mob) 
-				{
-					mob.getModelPositions().putModelPos(message.partName, message.pos);
-				}
+				mob.getModelPositions().putModelPos(message.partName, message.pos);
 			}
 		});
-		ctx.get().setPacketHandled(true);
-		return true;
 	}
 }

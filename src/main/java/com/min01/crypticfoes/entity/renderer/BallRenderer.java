@@ -11,8 +11,9 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.DyeableLeatherItem;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
 
 public class BallRenderer extends EntityRenderer<BallEntity>
 {
@@ -28,11 +29,7 @@ public class BallRenderer extends EntityRenderer<BallEntity>
 	public void render(BallEntity pEntity, float pEntityYaw, float pPartialTicks, PoseStack pPoseStack, MultiBufferSource pBuffer, int pPackedLight) 
 	{
 		ItemStack stack = pEntity.getItem();
-		int color = 0xFFFFFF;
-		if(stack.getItem() instanceof DyeableLeatherItem dyeable)
-		{
-		    color = dyeable.getColor(stack);
-		}
+		int color = DyedItemColor.getOrDefault(stack, 0xFFFFFF);
 		float red = (float)(color >> 16 & 255) / 255.0F;
 		float green = (float)(color >> 8 & 255) / 255.0F;
 		float blue = (float)(color & 255) / 255.0F;
@@ -41,7 +38,7 @@ public class BallRenderer extends EntityRenderer<BallEntity>
 		pPoseStack.scale(-1.0F, -1.0F, 1.0F);
 		pPoseStack.translate(0.0F, -1.5F, 0.0F);
 		this.model.setupAnim(pEntity, 0, 0, 0, pEntity.getRollZ(pPartialTicks), pEntity.getRollX(pPartialTicks));
-		this.model.renderToBuffer(pPoseStack, pBuffer.getBuffer(RenderType.entityCutoutNoCull(this.getTextureLocation(pEntity))), pPackedLight, OverlayTexture.NO_OVERLAY, red, green, blue, 1.0F);
+		this.model.renderToBuffer(pPoseStack, pBuffer.getBuffer(RenderType.entityCutoutNoCull(this.getTextureLocation(pEntity))), pPackedLight, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(1.0F, red, green, blue));
 		pPoseStack.popPose();
 	}
 

@@ -18,11 +18,11 @@ public class StunnedEffect extends MobEffect
 	}
 	
 	@Override
-	public void applyEffectTick(LivingEntity pLivingEntity, int pAmplifier) 
+	public boolean applyEffectTick(LivingEntity pLivingEntity, int pAmplifier)
 	{
 		if(pLivingEntity.getType().is(CrypticTags.RESIST_TO_STUN) || pLivingEntity.isSpectator())
 		{
-			return;
+			return true;
 		}
         if(pLivingEntity instanceof Mob mob && !mob.level.isClientSide)
         {
@@ -44,10 +44,11 @@ public class StunnedEffect extends MobEffect
 		{
 			pLivingEntity.level.addParticle(CrypticParticles.STUNNED.get(), pLivingEntity.getRandomX(1.0F), pLivingEntity.getEyeY(), pLivingEntity.getRandomZ(1.0F), 0.0F, 0.0F, 0.0F);
 		}
+		return true;
 	}
-	
+
 	@Override
-	public boolean isDurationEffectTick(int duration, int amplifier) 
+	public boolean shouldApplyEffectTickThisTick(int duration, int amplifier)
 	{
 		return duration > 0;
 	}

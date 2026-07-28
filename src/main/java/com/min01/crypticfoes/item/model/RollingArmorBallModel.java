@@ -45,8 +45,8 @@ public class RollingArmorBallModel<T extends LivingEntity> extends HumanoidModel
 	}
 
 	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha)
+	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color)
 	{
-		ball.render(poseStack, vertexConsumer, packedLight, packedOverlay, red, green, blue, alpha);
+		ball.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
 	}
 }

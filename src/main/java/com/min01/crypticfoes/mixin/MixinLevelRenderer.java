@@ -7,9 +7,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.min01.crypticfoes.shader.CrypticEntityEffect;
-import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -30,9 +30,9 @@ public class MixinLevelRenderer
     }
     
 	@Inject(at = @At(value = "TAIL"), method = "renderLevel")
-	private void renderLevel(PoseStack mtx, float frameTime, long nanoTime, boolean renderOutline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f projMat, CallbackInfo ci)
+	private void renderLevel(DeltaTracker deltaTracker, boolean renderOutline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f frustumMatrix, Matrix4f projMat, CallbackInfo ci)
 	{
-		CrypticEntityEffect.INSTANCE.process(frameTime);
+		CrypticEntityEffect.INSTANCE.process(deltaTracker.getGameTimeDeltaPartialTick(false));
 	}
 	
 	@Inject(at = @At(value = "TAIL"), method = "doEntityOutline")

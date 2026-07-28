@@ -1,69 +1,58 @@
 package com.min01.crypticfoes.network;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 
+import com.min01.crypticfoes.CrypticFoes;
 import com.min01.crypticfoes.effect.CrypticEffects;
 import com.min01.crypticfoes.util.CrypticUtil;
 
-import net.minecraft.network.FriendlyByteBuf;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class UpdateStunnedEffectPacket 
+public record UpdateStunnedEffectPacket(UUID entityUUID, int amplifier, int duration, boolean remove) implements CustomPacketPayload
 {
-	public final UUID entityUUID;
-	public final int amplifier;
-	public final int duration;
-	public final boolean remove;
+	public static final Type<UpdateStunnedEffectPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "update_stunned_effect"));
 
-	public UpdateStunnedEffectPacket(UUID entityUUID, int amplifier, int duration, boolean remove) 
+	public static final StreamCodec<ByteBuf, UpdateStunnedEffectPacket> STREAM_CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, UpdateStunnedEffectPacket::entityUUID,
+			ByteBufCodecs.VAR_INT, UpdateStunnedEffectPacket::amplifier,
+			ByteBufCodecs.VAR_INT, UpdateStunnedEffectPacket::duration,
+			ByteBufCodecs.BOOL, UpdateStunnedEffectPacket::remove,
+			UpdateStunnedEffectPacket::new);
+
+	@Override
+	public Type<? extends CustomPacketPayload> type()
 	{
-		this.entityUUID = entityUUID;
-		this.amplifier = amplifier;
-		this.duration = duration;
-		this.remove = remove;
+		return TYPE;
 	}
 
-	public static UpdateStunnedEffectPacket read(FriendlyByteBuf buf)
+	public static void handle(UpdateStunnedEffectPacket message, IPayloadContext context)
 	{
-		return new UpdateStunnedEffectPacket(buf.readUUID(), buf.readInt(), buf.readInt(), buf.readBoolean());
-	}
-
-	public void write(FriendlyByteBuf buf)
-	{
-		buf.writeUUID(this.entityUUID);
-		buf.writeInt(this.amplifier);
-		buf.writeInt(this.duration);
-		buf.writeBoolean(this.remove);
-	}
-
-	public static boolean handle(UpdateStunnedEffectPacket message, Supplier<NetworkEvent.Context> ctx)
-	{
-		ctx.get().enqueueWork(() ->
+		context.enqueueWork(() ->
 		{
-			if(ctx.get().getDirection().getReceptionSide().isClient())
+			CrypticUtil.getClientLevel(level ->
 			{
-				CrypticUtil.getClientLevel(level -> 
+				Entity entity = CrypticUtil.getEntityByUUID(level, message.entityUUID);
+				if(entity instanceof LivingEntity living)
 				{
-					Entity entity = CrypticUtil.getEntityByUUID(level, message.entityUUID);
-					if(entity instanceof LivingEntity living) 
+					if(!message.remove)
 					{
-						if(!message.remove)
-						{
-							living.addEffect(new MobEffectInstance(CrypticEffects.STUNNED.get(), message.duration, message.amplifier));
-						}
-						else if(living.hasEffect(CrypticEffects.STUNNED.get()))
-						{
-							living.removeEffect(CrypticEffects.STUNNED.get());
-						}
+						living.addEffect(new MobEffectInstance(CrypticEffects.STUNNED, message.duration, message.amplifier));
 					}
-				});
-			}
+					else if(living.hasEffect(CrypticEffects.STUNNED))
+					{
+						living.removeEffect(CrypticEffects.STUNNED);
+					}
+				}
+			});
 		});
-		ctx.get().setPacketHandled(true);
-		return true;
 	}
 }

@@ -1,0 +1,25 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"H": {
+			"item": "crypticfoes:howler_membrane"
+		},
+		"I": {
+			"item": "minecraft:iron_ingot"
+		},
+		"G": {
+			"item": "minecraft:goat_horn"
+		}
+	},
+	"pattern": [
+		" H ",
+		"IGH",
+		" II"
+	],
+	"result": {
+		"count": 1,
+		"id": "crypticfoes:monstrous_horn"
+	},
+	"show_notification": true
+}

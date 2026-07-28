@@ -7,9 +7,12 @@ import com.min01.crypticfoes.network.CrypticNetwork;
 import com.min01.crypticfoes.network.UpdateSilencedBlocksPacket;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,10 +27,11 @@ public class CrypticSavedData extends SavedData
 	
     public static CrypticSavedData get(Level level)
     {
-        if(level instanceof ServerLevel serverLevel) 
+        if(level instanceof ServerLevel serverLevel)
         {
             DimensionDataStorage storage = serverLevel.getDataStorage();
-            CrypticSavedData data = storage.computeIfAbsent(t -> load(serverLevel, t), CrypticSavedData::new, NAME);
+            SavedData.Factory<CrypticSavedData> factory = new SavedData.Factory<>(CrypticSavedData::new, (tag, provider) -> load(serverLevel, tag));
+            CrypticSavedData data = storage.computeIfAbsent(factory, NAME);
             return data;
         }
         return null;
@@ -36,11 +40,11 @@ public class CrypticSavedData extends SavedData
     public static CrypticSavedData load(ServerLevel level, CompoundTag nbt) 
     {
     	CrypticSavedData data = new CrypticSavedData();
-    	ListTag blocks = nbt.getList("Blocks", 10);
+    	ListTag blocks = nbt.getList("Blocks", Tag.TAG_INT_ARRAY);
 		for(int i = 0; i < blocks.size(); ++i)
 		{
-			CompoundTag tag = blocks.getCompound(i);
-			BlockPos pos = NbtUtils.readBlockPos(tag);
+			int[] arr = ((IntArrayTag) blocks.get(i)).getAsIntArray();
+			BlockPos pos = new BlockPos(arr[0], arr[1], arr[2]);
 			BlockState state = level.getBlockState(pos);
 			if(!state.isAir())
 			{
@@ -51,7 +55,7 @@ public class CrypticSavedData extends SavedData
     }
 	
 	@Override
-	public CompoundTag save(CompoundTag nbt)
+	public CompoundTag save(CompoundTag nbt, HolderLookup.Provider provider)
 	{
 		ListTag blocks = new ListTag();
 		this.blocks.forEach(t -> 

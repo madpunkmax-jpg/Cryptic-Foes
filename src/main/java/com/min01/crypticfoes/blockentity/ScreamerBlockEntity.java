@@ -12,6 +12,7 @@ import com.min01.crypticfoes.sound.CrypticSounds;
 import com.min01.crypticfoes.util.CrypticUtil;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -64,7 +65,7 @@ public class ScreamerBlockEntity extends BlockEntity
 					t.hurtMarked = true;
 					if(charged)
 					{
-						t.addEffect(new MobEffectInstance(CrypticEffects.STUNNED.get(), 100));
+						t.addEffect(new MobEffectInstance(CrypticEffects.STUNNED, 100));
 					}
 		    	});
 	    		if(charged)
@@ -84,16 +85,16 @@ public class ScreamerBlockEntity extends BlockEntity
 	}
 	
 	@Override
-	public void load(CompoundTag pTag) 
+	protected void loadAdditional(CompoundTag pTag, HolderLookup.Provider pRegistries)
 	{
-		super.load(pTag);
+		super.loadAdditional(pTag, pRegistries);
 		this.tickCount = pTag.getInt("TickCount");
 	}
-	
+
 	@Override
-	protected void saveAdditional(CompoundTag pTag)
+	protected void saveAdditional(CompoundTag pTag, HolderLookup.Provider pRegistries)
 	{
-		super.saveAdditional(pTag);
+		super.saveAdditional(pTag, pRegistries);
 		pTag.putInt("TickCount", this.tickCount);
 	}
 }

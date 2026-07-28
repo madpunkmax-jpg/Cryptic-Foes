@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -40,7 +41,7 @@ public class ScreamerRenderer implements BlockEntityRenderer<ScreamerBlockEntity
 			pPoseStack.scale(-1.0F, -1.0F, 1.0F);
 			pPoseStack.translate(0.0F, -1.0F, 0.0F);
 			this.model.setupAnim(pBlockEntity, 0, 0, pPartialTick + pBlockEntity.tickCount, 0, 0);
-			this.model.renderToBuffer(pPoseStack, pBuffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE_CHARGED)), pPackedLight, pPackedOverlay, 1.0F, 1.0F, 1.0F, 1.0F);
+			this.model.renderToBuffer(pPoseStack, pBuffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE_CHARGED)), pPackedLight, pPackedOverlay, FastColor.ARGB32.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F));
 			pPoseStack.popPose();
 			
 			pPoseStack.pushPose();
@@ -49,7 +50,7 @@ public class ScreamerRenderer implements BlockEntityRenderer<ScreamerBlockEntity
 			pPoseStack.scale(-1.01F, -1.01F, 1.01F);
 			pPoseStack.translate(0.0F, -1.0F, 0.0F);
 			this.model.setupAnim(pBlockEntity, 0, 0, pPartialTick + pBlockEntity.tickCount, 0, 0);
-			this.model.renderToBuffer(pPoseStack, pBuffer.getBuffer(RenderType.eyes(TEXTURE_LAYER)), pPackedLight, pPackedOverlay, 0.5F, 0.5F, 0.5F, 1.0F);
+			this.model.renderToBuffer(pPoseStack, pBuffer.getBuffer(RenderType.eyes(TEXTURE_LAYER)), pPackedLight, pPackedOverlay, FastColor.ARGB32.colorFromFloat(1.0F, 0.5F, 0.5F, 0.5F));
 			pPoseStack.popPose();
 		}
 		else
@@ -60,7 +61,7 @@ public class ScreamerRenderer implements BlockEntityRenderer<ScreamerBlockEntity
 			pPoseStack.scale(-1.0F, -1.0F, 1.0F);
 			pPoseStack.translate(0.0F, -1.0F, 0.0F);
 			this.model.setupAnim(pBlockEntity, 0, 0, pPartialTick + pBlockEntity.tickCount, 0, 0);
-			this.model.renderToBuffer(pPoseStack, pBuffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), pPackedLight, pPackedOverlay, 1.0F, 1.0F, 1.0F, 1.0F);
+			this.model.renderToBuffer(pPoseStack, pBuffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), pPackedLight, pPackedOverlay, FastColor.ARGB32.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F));
 			pPoseStack.popPose();
 		}
 	}

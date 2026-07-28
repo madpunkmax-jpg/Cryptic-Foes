@@ -2,7 +2,6 @@ package com.min01.crypticfoes.entity.projectile;
 
 import com.min01.crypticfoes.item.CrypticItems;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -24,14 +23,11 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 
 public class BallEntity extends Projectile implements ItemSupplier
 {
@@ -52,9 +48,9 @@ public class BallEntity extends Projectile implements ItemSupplier
 	}
 	
 	@Override
-	protected void defineSynchedData() 
+	protected void defineSynchedData(SynchedEntityData.Builder builder)
 	{
-		this.entityData.define(DATA_ITEM_STACK, ItemStack.EMPTY);
+		builder.define(DATA_ITEM_STACK, ItemStack.EMPTY);
 	}
 	
 	@Override
@@ -62,28 +58,8 @@ public class BallEntity extends Projectile implements ItemSupplier
 	{
 		super.tick();
 		HitResult hitresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-		boolean flag = false;
-		if(hitresult.getType() == HitResult.Type.BLOCK) 
-		{
-			BlockPos blockpos = ((BlockHitResult)hitresult).getBlockPos();
-			BlockState blockstate = this.level.getBlockState(blockpos);
-			if(blockstate.is(Blocks.NETHER_PORTAL))
-			{
-				this.handleInsidePortal(blockpos);
-				flag = true;
-			}
-			else if(blockstate.is(Blocks.END_GATEWAY))
-			{
-				BlockEntity blockentity = this.level.getBlockEntity(blockpos);
-				if(blockentity instanceof TheEndGatewayBlockEntity && TheEndGatewayBlockEntity.canEntityTeleport(this)) 
-				{
-	       	    	TheEndGatewayBlockEntity.teleportEntity(this.level, blockpos, blockstate, this, (TheEndGatewayBlockEntity)blockentity);
-				}
-	       	    flag = true;
-			}
-		}
-		
-		if(hitresult.getType() != HitResult.Type.MISS && !flag && !net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, hitresult))
+
+		if(hitresult.getType() != HitResult.Type.MISS && !EventHooks.onProjectileImpact(this, hitresult))
 		{
 			this.onHit(hitresult);
 		}
@@ -135,9 +111,10 @@ public class BallEntity extends Projectile implements ItemSupplier
 		this.updateRollingRotation();
 	}
 	
-	protected float getGravity()
+	@Override
+	protected double getDefaultGravity()
 	{
-		return 0.03F;
+		return 0.03D;
 	}
 	
 	@Override
@@ -272,7 +249,7 @@ public class BallEntity extends Projectile implements ItemSupplier
 		ItemStack stack = this.getItemRaw();
 		if(!stack.isEmpty())
 		{
-			pCompound.put("Item", stack.save(new CompoundTag()));
+			pCompound.put("Item", stack.save(this.registryAccess()));
 		}
 	}
 	
@@ -284,7 +261,7 @@ public class BallEntity extends Projectile implements ItemSupplier
 		this.rollZ = pCompound.getFloat("RollZ");
 		this.rollXOld = this.rollX;
 		this.rollZOld = this.rollZ;
-		ItemStack itemstack = ItemStack.of(pCompound.getCompound("Item"));
+		ItemStack itemstack = ItemStack.parseOptional(this.registryAccess(), pCompound.getCompound("Item"));
 		this.setItem(itemstack);
 	}
 	
@@ -305,7 +282,7 @@ public class BallEntity extends Projectile implements ItemSupplier
 	
 	public void setItem(ItemStack pStack) 
 	{
-		if(!pStack.is(this.getDefaultItem()) || pStack.hasTag()) 
+		if(!pStack.is(this.getDefaultItem()) || !pStack.isComponentsPatchEmpty())
 		{
 			this.getEntityData().set(DATA_ITEM_STACK, pStack.copyWithCount(1));
 		}

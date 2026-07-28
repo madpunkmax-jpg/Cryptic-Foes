@@ -6,18 +6,20 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.decoration.PaintingVariant;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
 
-public class CrypticPaintings 
+/**
+ * Painting variants became data-driven registry entries in 1.21 (JSON under
+ * data/crypticfoes/painting_variant/). There's no compile-time PaintingVariant instance to
+ * register anymore, only ResourceKeys to look the datapack-loaded Holder up by.
+ */
+public class CrypticPaintings
 {
-    public static final DeferredRegister<PaintingVariant> PAINTING_VARIANTS = DeferredRegister.create(Registries.PAINTING_VARIANT, CrypticFoes.MODID);
+    public static final ResourceKey<PaintingVariant> MOUNTAIN_HOLDER_KEY = key("mountain_holder");
+    public static final ResourceKey<PaintingVariant> DWELLERS_KEY = key("dwellers");
+    public static final ResourceKey<PaintingVariant> RESIN_KEY = key("resin");
 
-    public static final RegistryObject<PaintingVariant> MOUNTAIN_HOLDER = PAINTING_VARIANTS.register("mountain_holder", () -> new PaintingVariant(64, 48));
-    public static final RegistryObject<PaintingVariant> DWELLERS = PAINTING_VARIANTS.register("dwellers", () -> new PaintingVariant(32, 32));
-    public static final RegistryObject<PaintingVariant> RESIN = PAINTING_VARIANTS.register("resin", () -> new PaintingVariant(16, 32));
-    
-    public static final ResourceKey<PaintingVariant> MOUNTAIN_HOLDER_KEY = ResourceKey.create(Registries.PAINTING_VARIANT, ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "mountain_holder"));
-    public static final ResourceKey<PaintingVariant> DWELLERS_KEY = ResourceKey.create(Registries.PAINTING_VARIANT, ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "dwellers"));
-    public static final ResourceKey<PaintingVariant> RESIN_KEY = ResourceKey.create(Registries.PAINTING_VARIANT, ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "resin"));
+    private static ResourceKey<PaintingVariant> key(String name)
+    {
+        return ResourceKey.create(Registries.PAINTING_VARIANT, ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, name));
+    }
 }

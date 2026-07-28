@@ -12,8 +12,8 @@ import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.AnimationState;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 public class SmoothAnimationState extends AnimationState
 {
@@ -58,7 +58,7 @@ public class SmoothAnimationState extends AnimationState
 	@OnlyIn(Dist.CLIENT)
 	public float factor()
 	{
-		return Mth.lerp(CrypticClientUtil.MC.getPartialTick(), this.factorOld, this.factor);
+		return Mth.lerp(CrypticClientUtil.MC.getTimer().getGameTimeDeltaPartialTick(false), this.factorOld, this.factor);
 	}
 	
 	@OnlyIn(Dist.CLIENT)

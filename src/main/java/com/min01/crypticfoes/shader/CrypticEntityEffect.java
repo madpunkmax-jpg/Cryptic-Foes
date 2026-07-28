@@ -105,7 +105,13 @@ public class CrypticEntityEffect
 		{
 			return false;
 		}
-		if(!CrypticClientUtil.isFirstPersonPlayer(this.minecraft.player))
+		// Bug fix (pre-existing in the original 1.20.1 mod, not a porting regression): this used to
+		// check isFirstPersonPlayer(this.minecraft.player), but currentEffect() only matches
+		// "howler_dummy.json" while the camera is possessing a spectated Howler (Minecraft.cameraEntity),
+		// which is never the same entity as this.minecraft.player - the two checks were mutually
+		// exclusive and this effect could never actually trigger. Check the spectated camera entity
+		// (and that it still exists) instead of the client's own player entity.
+		if(this.minecraft.cameraEntity == null || !CrypticClientUtil.isFirstPersonPlayer(this.minecraft.cameraEntity))
 		{
 			return false;
 		}

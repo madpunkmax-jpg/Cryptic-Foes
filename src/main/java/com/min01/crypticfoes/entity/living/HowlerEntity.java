@@ -103,10 +103,20 @@ public class HowlerEntity extends AbstractAnimatableMonster
         this.goalSelector.addGoal(0, new LookAtTargetGoal<>(this));
         this.goalSelector.addGoal(0, new HowlerPunchGoal(this));
         this.goalSelector.addGoal(0, new HowlerRoarGoal(this));
-        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true) 
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true)
         {
         	@Override
-        	protected void findTarget() 
+        	public boolean canUse()
+        	{
+        		if(((HowlerEntity) this.mob).isHowlerSleeping())
+        		{
+        			return false;
+        		}
+        		return super.canUse();
+        	}
+
+        	@Override
+        	protected void findTarget()
         	{
                 this.target = this.mob.level.getNearestEntity(this.mob.level.getEntitiesOfClass(this.targetType, this.getTargetSearchArea(this.getFollowDistance()), (p_148152_) -> 
                 {
@@ -128,12 +138,12 @@ public class HowlerEntity extends AbstractAnimatableMonster
     }
     
     @Override
-    protected void defineSynchedData()
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
-    	super.defineSynchedData();
-    	this.entityData.define(IS_SLEEPING, false);
-    	this.entityData.define(IS_FALLING, false);
-    	this.entityData.define(SLEEP_POS, BlockPos.ZERO);
+    	super.defineSynchedData(builder);
+    	builder.define(IS_SLEEPING, false);
+    	builder.define(IS_FALLING, false);
+    	builder.define(SLEEP_POS, BlockPos.ZERO);
     }
     
     @Override
@@ -332,7 +342,10 @@ public class HowlerEntity extends AbstractAnimatableMonster
     	}
     	if(this.isHowlerSleeping() && this.getAnimationState() == 1)
     	{
-    		if(this.getTarget() != null && this.getTarget().isAlive())
+    		List<Player> nearbyPlayers = this.level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(12.0D), p -> !p.isSpectator() && !p.getAbilities().instabuild);
+    		boolean woken = nearbyPlayers.stream().anyMatch(p -> !p.isDiscrete() && p.isSprinting() && this.distanceTo(p) <= 12.0D)
+    				|| nearbyPlayers.stream().anyMatch(p -> !p.isDiscrete() && !p.isSprinting() && p.getDeltaMovement().horizontalDistanceSqr() > 1.0E-4D && this.distanceTo(p) <= 6.0D);
+    		if(woken)
     		{
     			this.awake();
     		}
@@ -355,9 +368,10 @@ public class HowlerEntity extends AbstractAnimatableMonster
     }
     
     @Override
-    public double getMeleeAttackRangeSqr(LivingEntity pEntity) 
+    public boolean isWithinMeleeAttackRange(LivingEntity pEntity)
     {
-        return (double)(this.getBbWidth() * 5.0F * this.getBbWidth() * 5.0F + pEntity.getBbWidth());
+        double rangeSqr = this.getBbWidth() * 5.0F * this.getBbWidth() * 5.0F + pEntity.getBbWidth();
+        return this.distanceToSqr(pEntity) <= rangeSqr;
     }
     
     @Override
@@ -371,9 +385,9 @@ public class HowlerEntity extends AbstractAnimatableMonster
     }
     
     @Override
-    protected void dropCustomDeathLoot(DamageSource pSource, int pLooting, boolean pRecentlyHit) 
+    protected void dropCustomDeathLoot(ServerLevel pLevel, DamageSource pSource, boolean pRecentlyHit)
     {
-    	super.dropCustomDeathLoot(pSource, pLooting, pRecentlyHit);
+    	super.dropCustomDeathLoot(pLevel, pSource, pRecentlyHit);
         Entity entity = pSource.getEntity();
         if(entity != this && entity instanceof Creeper creeper) 
         {
@@ -520,7 +534,7 @@ public class HowlerEntity extends AbstractAnimatableMonster
     	super.readAdditionalSaveData(pCompound);
     	this.setHowlerSleeping(pCompound.getBoolean("isHowlerSleeping"));
     	this.setFalling(pCompound.getBoolean("isFalling"));
-    	this.setSleepPos(NbtUtils.readBlockPos(pCompound.getCompound("SleepPos")));
+    	this.setSleepPos(NbtUtils.readBlockPos(pCompound, "SleepPos").orElse(BlockPos.ZERO));
     }
     
     @Override

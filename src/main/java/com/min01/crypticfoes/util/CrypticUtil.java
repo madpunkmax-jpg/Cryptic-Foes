@@ -1,6 +1,5 @@
 package com.min01.crypticfoes.util;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -13,7 +12,7 @@ import com.min01.crypticfoes.network.AddSilencingParticlePacket;
 import com.min01.crypticfoes.network.CrypticNetwork;
 import com.min01.crypticfoes.world.CrypticSavedData;
 
-import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -30,54 +29,36 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.entity.LevelEntityGetter;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.LogicalSidedProvider;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import net.neoforged.fml.LogicalSide;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.util.LogicalSidedProvider;
 
-public class CrypticUtil 
+public class CrypticUtil
 {
-	public static final Method GET_ENTITY = ObfuscationReflectionHelper.findMethod(Level.class, "m_142646_");
 	public static final List<BlockPos> SILENCED_BLOCKS = new ArrayList<>();
-	
+
 	public static void getClientLevel(Consumer<Level> consumer)
 	{
-		LogicalSidedProvider.CLIENTWORLD.get(LogicalSide.CLIENT).filter(ClientLevel.class::isInstance).ifPresent(level -> 
+		LogicalSidedProvider.CLIENTWORLD.get(LogicalSide.CLIENT).filter(ClientLevel.class::isInstance).ifPresent(level ->
 		{
 			consumer.accept(level);
 		});
 	}
-	
-	@SuppressWarnings("unchecked")
+
 	public static Iterable<Entity> getAllEntities(Level level)
 	{
-		try 
-		{
-			LevelEntityGetter<Entity> entities = (LevelEntityGetter<Entity>) GET_ENTITY.invoke(level);
-			return entities.getAll();
-		}
-		catch (Exception e) 
-		{
-			e.printStackTrace();
-		}
-		return null;
+		LevelEntityGetter<Entity> entities = level.getEntities();
+		return entities.getAll();
 	}
-	
+
 	@SuppressWarnings("unchecked")
 	public static <T extends Entity> T getEntityByUUID(Level level, UUID uuid)
 	{
-		try 
-		{
-			LevelEntityGetter<Entity> entities = (LevelEntityGetter<Entity>) GET_ENTITY.invoke(level);
-			return (T) entities.get(uuid);
-		}
-		catch (Exception e) 
-		{
-			e.printStackTrace();
-		}
-		return null;
+		LevelEntityGetter<Entity> entities = level.getEntities();
+		return (T) entities.get(uuid);
 	}
 	
     public static boolean isMoving(Entity entity) 
@@ -96,14 +77,14 @@ public class CrypticUtil
 	
 	public static boolean isDone(ServerPlayer serverPlayer, String name)
 	{
-		Advancement adv = serverPlayer.server.getAdvancements().getAdvancement(ResourceLocation.parse(name));
+		AdvancementHolder adv = serverPlayer.server.getAdvancements().get(ResourceLocation.parse(name));
 		AdvancementProgress progress = serverPlayer.getAdvancements().getOrStartProgress(adv);
 		return progress.isDone();
 	}
-	
+
 	public static void awardAdvancement(ServerPlayer serverPlayer, String name)
 	{
-		Advancement adv = serverPlayer.server.getAdvancements().getAdvancement(ResourceLocation.parse(name));
+		AdvancementHolder adv = serverPlayer.server.getAdvancements().get(ResourceLocation.parse(name));
 		AdvancementProgress progress = serverPlayer.getAdvancements().getOrStartProgress(adv);
 		if(!progress.isDone())
 		{
@@ -120,7 +101,7 @@ public class CrypticUtil
     	{
         	if(livingEntity instanceof Player player)
         	{
-        		player.disableShield(true);
+        		player.disableShield();
         	}
         	else
         	{
@@ -149,16 +130,13 @@ public class CrypticUtil
         }
 
         entity.unRide();
-        entity.changeDimension(serverLevel);
-        Entity teleportedEntity = entity.getType().create(serverLevel);
+        DimensionTransition transition = new DimensionTransition(serverLevel, new Vec3(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D), Vec3.ZERO, entity.getYRot(), entity.getXRot(), DimensionTransition.DO_NOTHING);
+        Entity teleportedEntity = entity.changeDimension(transition);
         if(teleportedEntity == null)
         {
         	return entity;
         }
-        teleportedEntity.restoreFrom(entity);
-        teleportedEntity.moveTo(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, entity.getYRot(), entity.getXRot());
         teleportedEntity.setYHeadRot(entity.getYRot());
-        serverLevel.addDuringTeleport(teleportedEntity);
     	return teleportedEntity;
     }
     

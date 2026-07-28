@@ -1,54 +1,44 @@
 package com.min01.crypticfoes.network;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 
-import com.min01.crypticfoes.capabilties.RollingCapabilityImpl;
+import com.min01.crypticfoes.CrypticFoes;
+import com.min01.crypticfoes.capabilties.CrypticCapabilities;
 import com.min01.crypticfoes.util.CrypticUtil;
 
-import net.minecraft.network.FriendlyByteBuf;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public class UpdateRollingSpeedPacket 
+public record UpdateRollingSpeedPacket(UUID entityUUID, float rollingSpeed) implements CustomPacketPayload
 {
-	private final UUID entityUUID;
-	private final float rollingSpeed;
+	public static final Type<UpdateRollingSpeedPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "update_rolling_speed"));
 
-	public UpdateRollingSpeedPacket(UUID uuid, float rollingSpeed) 
+	public static final StreamCodec<ByteBuf, UpdateRollingSpeedPacket> STREAM_CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, UpdateRollingSpeedPacket::entityUUID,
+			ByteBufCodecs.FLOAT, UpdateRollingSpeedPacket::rollingSpeed,
+			UpdateRollingSpeedPacket::new);
+
+	@Override
+	public Type<? extends CustomPacketPayload> type()
 	{
-		this.entityUUID = uuid;
-		this.rollingSpeed = rollingSpeed;
+		return TYPE;
 	}
 
-	public static UpdateRollingSpeedPacket read(FriendlyByteBuf buf)
+	public static void handle(UpdateRollingSpeedPacket message, IPayloadContext context)
 	{
-		return new UpdateRollingSpeedPacket(buf.readUUID(), buf.readFloat());
-	}
-
-	public void write(FriendlyByteBuf buf)
-	{
-		buf.writeUUID(this.entityUUID);
-		buf.writeFloat(this.rollingSpeed);
-	}
-
-	public static boolean handle(UpdateRollingSpeedPacket message, Supplier<NetworkEvent.Context> ctx)
-	{
-		ctx.get().enqueueWork(() ->
+		context.enqueueWork(() ->
 		{
-			if(ctx.get().getDirection().getReceptionSide().isClient())
+			CrypticUtil.getClientLevel(t ->
 			{
-				CrypticUtil.getClientLevel(t -> 
-				{
-					Entity entity = CrypticUtil.getEntityByUUID(t, message.entityUUID);
-					entity.getCapability(RollingCapabilityImpl.ROLLING).ifPresent(cap -> 
-					{
-						cap.setRollingSpeed(message.rollingSpeed);
-					});
-				});
-			}
+				Entity entity = CrypticUtil.getEntityByUUID(t, message.entityUUID);
+				entity.getData(CrypticCapabilities.ROLLING).setRollingSpeed(message.rollingSpeed);
+			});
 		});
-		ctx.get().setPacketHandled(true);
-		return true;
 	}
 }

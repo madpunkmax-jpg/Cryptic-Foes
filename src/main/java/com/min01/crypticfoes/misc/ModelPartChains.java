@@ -64,7 +64,7 @@ public class ModelPartChains
     		return Vec3.ZERO;
     	}
         PoseStack poseStack = new PoseStack();
-        float partialTick = CrypticClientUtil.MC.getPartialTick();
+        float partialTick = CrypticClientUtil.MC.getTimer().getGameTimeDeltaPartialTick(false);
         double x = Mth.lerp((double)partialTick, entity.xOld, entity.getX());
         double y = Mth.lerp((double)partialTick, entity.yOld, entity.getY());
         double z = Mth.lerp((double)partialTick, entity.zOld, entity.getZ());

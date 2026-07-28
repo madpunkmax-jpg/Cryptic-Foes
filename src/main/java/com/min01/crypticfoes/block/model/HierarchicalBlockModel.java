@@ -23,9 +23,9 @@ public abstract class HierarchicalBlockModel<T extends BlockEntity> extends Mode
 	public abstract void setupAnim(T blockEntity, float pLimbSwing, float pLimbSwingAmount, float pAgeInTicks, float pNetHeadYaw, float pHeadPitch);
 
 	@Override
-	public void renderToBuffer(PoseStack pPoseStack, VertexConsumer pBuffer, int pPackedLight, int pPackedOverlay, float pRed, float pGreen, float pBlue, float pAlpha)
+	public void renderToBuffer(PoseStack pPoseStack, VertexConsumer pBuffer, int pPackedLight, int pPackedOverlay, int pColor)
 	{
-		this.root().render(pPoseStack, pBuffer, pPackedLight, pPackedOverlay, pRed, pGreen, pBlue, pAlpha);
+		this.root().render(pPoseStack, pBuffer, pPackedLight, pPackedOverlay, pColor);
 	}
 
 	public abstract ModelPart root();

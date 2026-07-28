@@ -42,11 +42,11 @@ public class HowlerScreamEntity extends ThrowableProjectile
 	}
 
 	@Override
-	protected void defineSynchedData() 
+	protected void defineSynchedData(SynchedEntityData.Builder builder)
 	{
-		this.entityData.define(OWNER_UUID, Optional.empty());
-		this.entityData.define(STUN_DURATION, 160);
-		this.entityData.define(RANGE, 0.03F);
+		builder.define(OWNER_UUID, Optional.empty());
+		builder.define(STUN_DURATION, 160);
+		builder.define(RANGE, 0.03F);
 	}
 	
 	@Override
@@ -64,13 +64,13 @@ public class HowlerScreamEntity extends ThrowableProjectile
 		{
 			float scale = 0.25F + (this.tickCount * 0.08F);
 			scale = Mth.clamp(scale, 0.0F, 3.0F);
-			List<LivingEntity> list = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(scale), t -> !t.isAlliedTo(this.getOwner()) && t != this.getOwner() && !t.hasEffect(CrypticEffects.STUNNED.get()));
-			list.forEach(t -> 
+			List<LivingEntity> list = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(scale), t -> !t.isAlliedTo(this.getOwner()) && t != this.getOwner() && !t.hasEffect(CrypticEffects.STUNNED));
+			list.forEach(t ->
 			{
-				if(!t.getType().is(CrypticTags.RESIST_TO_STUN) && !t.hasEffect(CrypticEffects.STUNNED.get()))
+				if(!t.getType().is(CrypticTags.RESIST_TO_STUN) && !t.hasEffect(CrypticEffects.STUNNED))
 				{
 					this.addStunCount();
-					t.addEffect(new MobEffectInstance(CrypticEffects.STUNNED.get(), this.getStunDuration()));
+					t.addEffect(new MobEffectInstance(CrypticEffects.STUNNED, this.getStunDuration()));
 				}
 			});
 		}

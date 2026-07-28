@@ -63,7 +63,6 @@ public class BumpyEntity extends AbstractAnimatableCreature
 	public BumpyEntity(EntityType<? extends PathfinderMob> pEntityType, Level pLevel)
 	{
 		super(pEntityType, pLevel);
-		this.setMaxUpStep(1.0F);
 		this.animationEntries.addWalkEntry(this.walkAnimationState, 2.5F);
 		this.animationEntries.addExtraEntry(this.rollAnimationState);
 	}
@@ -76,6 +75,7 @@ public class BumpyEntity extends AbstractAnimatableCreature
     			.add(Attributes.KNOCKBACK_RESISTANCE, 1.0F)
     			.add(Attributes.ATTACK_DAMAGE, 6.0F)
     			.add(Attributes.MOVEMENT_SPEED, 0.2F)
+    			.add(Attributes.STEP_HEIGHT, 1.0F)
     			.add(Attributes.FOLLOW_RANGE, 40.0F);
     }
     
@@ -103,12 +103,12 @@ public class BumpyEntity extends AbstractAnimatableCreature
     }
     
     @Override
-    protected void defineSynchedData() 
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
-    	super.defineSynchedData();
-    	this.entityData.define(HIT_TIME, 0);
-    	this.entityData.define(IS_RAMMING, false);
-    	this.entityData.define(RAM_POS, Vec3.ZERO);
+    	super.defineSynchedData(builder);
+    	builder.define(HIT_TIME, 0);
+    	builder.define(IS_RAMMING, false);
+    	builder.define(RAM_POS, Vec3.ZERO);
     }
     
     @Override
@@ -218,9 +218,10 @@ public class BumpyEntity extends AbstractAnimatableCreature
     }
 
     @Override
-    public double getMeleeAttackRangeSqr(LivingEntity pEntity) 
+    public boolean isWithinMeleeAttackRange(LivingEntity pEntity)
     {
-        return (double)(this.getBbWidth() * 1.0F * this.getBbWidth() * 1.0F + pEntity.getBbWidth());
+        double rangeSqr = this.getBbWidth() * 1.0F * this.getBbWidth() * 1.0F + pEntity.getBbWidth();
+        return this.distanceToSqr(pEntity) <= rangeSqr;
     }
     
     @Override
@@ -271,7 +272,7 @@ public class BumpyEntity extends AbstractAnimatableCreature
     {
 		this.setAnimationState(this.random.nextBoolean() ? 2 : 3);
 		this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.25F);
-		this.playSound(SoundEvents.NOTE_BLOCK_BELL.get(), 5.0F, 1.0F);
+		this.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 5.0F, 1.0F);
 		this.setAnimationTick(40);
 		this.setStopMoveTick(this.getAnimationTick());
 		this.getNavigation().stop();

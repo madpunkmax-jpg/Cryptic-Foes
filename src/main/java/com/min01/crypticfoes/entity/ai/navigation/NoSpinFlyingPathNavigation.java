@@ -15,13 +15,14 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.FlyNodeEvaluator;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.phys.Vec3;
 
 public class NoSpinFlyingPathNavigation extends FlyingPathNavigation
@@ -140,7 +141,8 @@ public class NoSpinFlyingPathNavigation extends FlyingPathNavigation
             tNext[i] = tDelta[i] < Float.POSITIVE_INFINITY ? tDelta[i] * dist : Float.POSITIVE_INFINITY;
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        do 
+        PathfindingContext context = new PathfindingContext(this.level, this.mob);
+        do
         {
             // stepForward
             int axis = (tNext[0] < tNext[1]) ? ((tNext[0] < tNext[2]) ? 0 : 2) : ((tNext[1] < tNext[2]) ? 1 : 2);
@@ -170,13 +172,13 @@ public class NoSpinFlyingPathNavigation extends FlyingPathNavigation
                     for(int y = y0; y != y1; y += stepy) 
                     {
                         BlockState block = this.level.getBlockState(pos.set(x, y, z));
-                        if(!block.isPathfindable(this.level, pos, PathComputationType.AIR))
+                        if(!block.isPathfindable(PathComputationType.AIR))
                         {
                         	return false;
                         }
                     }
-                    BlockPathTypes below = this.nodeEvaluator.getBlockPathType(this.level, x, y0 - 1, z);
-                    BlockPathTypes in = this.nodeEvaluator.getBlockPathType(this.level, x, y0, z, this.mob);
+                    PathType below = this.nodeEvaluator.getPathType(context, x, y0 - 1, z);
+                    PathType in = this.getPathTypeOfMob(context, x, y0, z);
                     float priority = this.mob.getPathfindingMalus(in);
                     if(priority < 0.0F || priority >= 8.0F)
                     {
@@ -184,7 +186,7 @@ public class NoSpinFlyingPathNavigation extends FlyingPathNavigation
                     }
                     if(!this.mob.getType().fireImmune())
                     {
-                        if(in == BlockPathTypes.DAMAGE_FIRE || in == BlockPathTypes.DANGER_FIRE || in == BlockPathTypes.DAMAGE_OTHER || below == BlockPathTypes.LAVA) 
+                        if(in == PathType.DAMAGE_FIRE || in == PathType.DANGER_FIRE || in == PathType.DAMAGE_OTHER || below == PathType.LAVA)
                         {
                         	return false;
                         }
@@ -196,7 +198,41 @@ public class NoSpinFlyingPathNavigation extends FlyingPathNavigation
         return true;
     }
 
-    protected static int leadEdgeToInt(float coord, int step) 
+    // NodeEvaluator.getPathTypeOfMob()/getPathTypeWithinMobBB() rely on the NodeEvaluator's own
+    // mob/entityWidth-Height-Depth fields, which are only valid between prepare() and done() (i.e.
+    // during an active findPath() call) - calling them from here (followThePath tick) NPEs on
+    // "this.mob" inside NodeEvaluator. Reimplemented locally using PathNavigation's own always-valid
+    // this.mob and the mob-independent getPathType(context, x, y, z).
+    private PathType getPathTypeOfMob(PathfindingContext context, int x, int y, int z)
+    {
+        int width = Mth.floor(this.mob.getBbWidth() + 1.0F);
+        int height = Mth.floor(this.mob.getBbHeight() + 1.0F);
+        PathType result = PathType.BLOCKED;
+        float worstMalus = Float.NEGATIVE_INFINITY;
+        for(int i = 0; i < width; i++)
+        {
+            for(int j = 0; j < height; j++)
+            {
+                for(int k = 0; k < width; k++)
+                {
+                    PathType type = this.nodeEvaluator.getPathType(context, x + i, y + j, z + k);
+                    float malus = this.mob.getPathfindingMalus(type);
+                    if(malus < 0.0F)
+                    {
+                        return type;
+                    }
+                    if(malus >= worstMalus)
+                    {
+                        worstMalus = malus;
+                        result = type;
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    protected static int leadEdgeToInt(float coord, int step)
     {
         return Mth.floor(coord - step * EPSILON);
     }

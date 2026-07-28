@@ -5,26 +5,30 @@ import com.min01.crypticfoes.enchantment.CrypticEnchantments;
 import com.min01.crypticfoes.item.CrypticItems;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.entity.decoration.PaintingVariant;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.item.component.CustomData;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
-public class CrypticCreativeTabs 
+public class CrypticCreativeTabs
 {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TAB = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CrypticFoes.MODID);
 
-    public static final RegistryObject<CreativeModeTab> CRYPTIC_FOES = CREATIVE_MODE_TAB.register("crypticfoes", () -> CreativeModeTab.builder()
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CRYPTIC_FOES = CREATIVE_MODE_TAB.register("crypticfoes", () -> CreativeModeTab.builder()
     		.title(Component.translatable("itemGroup.crypticfoes"))
     		.icon(() -> new ItemStack(CrypticItems.HOWLER_MEMBRANE.get()))
-    		.displayItems((enabledFeatures, output) -> 
+    		.displayItems((enabledFeatures, output) ->
     		{
     			output.accept(CrypticItems.HOWLER_SPAWN_EGG.get());
     			output.accept(CrypticItems.HOWLER_MEMBRANE.get());
@@ -44,15 +48,17 @@ public class CrypticCreativeTabs
     			output.accept(CrypticItems.ROLLING_UPGRADE_SMITHING_TEMPLATE.get());
     			output.accept(CrypticItems.WEIGHT_BLOCK.get());
     			output.accept(CrypticItems.BALL.get());
-    			CrypticEnchantments.addAllEnchantsToCreativeTab(output, CrypticEnchantments.ROLLING_CHESTPLATE);
+    			CrypticEnchantments.addRollingChestplateEnchantsToCreativeTab(enabledFeatures.holders(), output);
     		}).build());
-    
+
     public static ItemStack createPainting(CreativeModeTab.ItemDisplayParameters enabledFeatures, ResourceKey<PaintingVariant> key)
     {
         ItemStack stack = new ItemStack(Items.PAINTING);
-        CompoundTag tag = stack.getOrCreateTagElement("EntityTag");
         Holder.Reference<PaintingVariant> holder = enabledFeatures.holders().lookupOrThrow(Registries.PAINTING_VARIANT).getOrThrow(key);
-        Painting.storeVariant(tag, holder);
+        RegistryOps<Tag> registryOps = enabledFeatures.holders().createSerializationContext(NbtOps.INSTANCE);
+        CustomData customData = CustomData.EMPTY.update(registryOps, Painting.VARIANT_MAP_CODEC, holder).getOrThrow()
+        		.update(tag -> tag.putString("id", "minecraft:painting"));
+        stack.set(DataComponents.ENTITY_DATA, customData);
         return stack;
     }
 }

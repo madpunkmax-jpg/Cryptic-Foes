@@ -12,8 +12,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class AnimationMoveControl<T extends Mob & IAnimatable> extends MoveControl
@@ -79,7 +80,7 @@ public class AnimationMoveControl<T extends Mob & IAnimatable> extends MoveContr
 			BlockPos blockpos = this.mob.blockPosition();
 			BlockState blockstate = this.mob.level.getBlockState(blockpos);
 			VoxelShape voxelshape = blockstate.getCollisionShape(this.mob.level, blockpos);
-			if(d2 > (double) this.mob.getStepHeight() && d0 * d0 + d1 * d1 < (double) Math.max(1.0F, this.mob.getBbWidth()) || !voxelshape.isEmpty() && this.mob.getY() < voxelshape.max(Direction.Axis.Y) + (double) blockpos.getY() && !blockstate.is(BlockTags.DOORS) && !blockstate.is(BlockTags.FENCES))
+			if(d2 > (double) this.mob.maxUpStep() && d0 * d0 + d1 * d1 < (double) Math.max(1.0F, this.mob.getBbWidth()) || !voxelshape.isEmpty() && this.mob.getY() < voxelshape.max(Direction.Axis.Y) + (double) blockpos.getY() && !blockstate.is(BlockTags.DOORS) && !blockstate.is(BlockTags.FENCES))
 			{
 				this.mob.getJumpControl().jump();
 				this.operation = MoveControl.Operation.JUMPING;
@@ -105,7 +106,7 @@ public class AnimationMoveControl<T extends Mob & IAnimatable> extends MoveContr
 		if(pathnavigation != null) 
 		{
 			NodeEvaluator nodeevaluator = pathnavigation.getNodeEvaluator();
-			if(nodeevaluator != null && nodeevaluator.getBlockPathType(this.mob.level, Mth.floor(this.mob.getX() + (double) pRelativeX), this.mob.getBlockY(), Mth.floor(this.mob.getZ() + (double) pRelativeZ)) != BlockPathTypes.WALKABLE)
+			if(nodeevaluator != null && nodeevaluator.getPathType(new PathfindingContext(this.mob.level, this.mob), Mth.floor(this.mob.getX() + (double) pRelativeX), this.mob.getBlockY(), Mth.floor(this.mob.getZ() + (double) pRelativeZ)) != PathType.WALKABLE)
 			{
 				return false;
 			}

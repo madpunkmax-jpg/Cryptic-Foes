@@ -1,7 +1,8 @@
 package com.min01.crypticfoes.event;
 
 import com.min01.crypticfoes.CrypticFoes;
-import com.min01.crypticfoes.capabilties.RollingCapabilityImpl;
+import com.min01.crypticfoes.capabilties.CrypticCapabilities;
+import com.min01.crypticfoes.capabilties.IRollingCapability;
 import com.min01.crypticfoes.effect.CrypticEffects;
 import com.min01.crypticfoes.enchantment.CrypticEnchantments;
 import com.min01.crypticfoes.entity.CameraShakeEntity;
@@ -16,24 +17,28 @@ import net.minecraft.client.player.Input;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ComputeFovModifierEvent;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.MovementInputUpdateEvent;
-import net.minecraftforge.client.event.RenderArmEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent.Stage;
-import net.minecraftforge.client.event.RenderLivingEvent;
-import net.minecraftforge.client.event.RenderPlayerEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.client.event.RenderArmEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 
-@Mod.EventBusSubscriber(modid = CrypticFoes.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+@EventBusSubscriber(modid = CrypticFoes.MODID, value = Dist.CLIENT)
 public class ClientEventHandlerForge
 {
 	public static final ResourceLocation BALL_TEXTURE = ResourceLocation.fromNamespaceAndPath(CrypticFoes.MODID, "textures/armor/rolling_armor_ball.png");
@@ -57,25 +62,24 @@ public class ClientEventHandlerForge
 		float partialTick = event.getPartialTick();
 		float yBodyRot = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
 		float yHeadRot = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot);
-		player.getCapability(RollingCapabilityImpl.ROLLING).ifPresent(t -> 
+		IRollingCapability t = player.getData(CrypticCapabilities.ROLLING);
+		if(t.isRolling())
 		{
-			if(t.isRolling())
-			{
-				event.setCanceled(true);
-				poseStack.pushPose();
-				poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yBodyRot));
-				poseStack.scale(-1.0F, -1.0F, 1.0F);
-				poseStack.translate(0.0F, -1.5F, 0.0F);
-				float yaw = t.getRollingYaw();
-			    if(player.getItemBySlot(EquipmentSlot.CHEST).getEnchantmentLevel(CrypticEnchantments.MOBILITY.get()) > 0)
-			    {
-			    	yaw = yHeadRot;
-			    }
-				model.setupAnim(player, 0, 0, player.tickCount + partialTick, yaw - yBodyRot, 0);
-				model.renderToBuffer(poseStack, bufferSource.getBuffer(RenderType.entityCutoutNoCull(BALL_TEXTURE)), event.getPackedLight(), OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
-				poseStack.popPose();
-			}
-		});
+			event.setCanceled(true);
+			poseStack.pushPose();
+			poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yBodyRot));
+			poseStack.scale(-1.0F, -1.0F, 1.0F);
+			poseStack.translate(0.0F, -1.5F, 0.0F);
+			float yaw = t.getRollingYaw();
+			Holder<Enchantment> mobility = player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(CrypticEnchantments.MOBILITY);
+		    if(player.getItemBySlot(EquipmentSlot.CHEST).getEnchantmentLevel(mobility) > 0)
+		    {
+		    	yaw = yHeadRot;
+		    }
+			model.setupAnim(player, 0, 0, player.tickCount + partialTick, yaw - yBodyRot, 0);
+			model.renderToBuffer(poseStack, bufferSource.getBuffer(RenderType.entityCutoutNoCull(BALL_TEXTURE)), event.getPackedLight(), OverlayTexture.NO_OVERLAY, FastColor.ARGB32.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F));
+			poseStack.popPose();
+		}
 	}
 	
 	@SubscribeEvent
@@ -83,30 +87,29 @@ public class ClientEventHandlerForge
 	{
 		Player player = event.getEntity();
 		Input input = event.getInput();
-		player.getCapability(RollingCapabilityImpl.ROLLING).ifPresent(t -> 
+		IRollingCapability t = player.getData(CrypticCapabilities.ROLLING);
+		if(t.isRolling())
 		{
-			if(t.isRolling())
-			{
-				//FIXME not working, seems like impulse have cap
-				float speed = t.getRollingSpeed();
-			    float baseLeft = 0.0F;
-			    float baseForward = input.forwardImpulse * speed;
-			    float delta = t.getRollingYaw() - player.getYHeadRot();
-			    float rad = delta * Mth.DEG_TO_RAD;
-			    float cos = Mth.cos(rad);
-			    float sin = Mth.sin(rad);
-			    float rotatedLeft = baseLeft * cos - baseForward * sin;
-			    float rotatedForward = baseLeft * sin + baseForward * cos;
-			    if(player.getItemBySlot(EquipmentSlot.CHEST).getEnchantmentLevel(CrypticEnchantments.MOBILITY.get()) > 0)
-			    {
-			    	rotatedLeft = 0.0F;
-			    	rotatedForward = baseForward;
-			    }
-			    input.leftImpulse = rotatedLeft;
-			    input.forwardImpulse = rotatedForward;
-			    input.down = false;
-			}
-		});
+			//FIXME not working, seems like impulse have cap
+			float speed = t.getRollingSpeed();
+		    float baseLeft = 0.0F;
+		    float baseForward = input.forwardImpulse * speed;
+		    float delta = t.getRollingYaw() - player.getYHeadRot();
+		    float rad = delta * Mth.DEG_TO_RAD;
+		    float cos = Mth.cos(rad);
+		    float sin = Mth.sin(rad);
+		    float rotatedLeft = baseLeft * cos - baseForward * sin;
+		    float rotatedForward = baseLeft * sin + baseForward * cos;
+		    Holder<Enchantment> mobility = player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(CrypticEnchantments.MOBILITY);
+		    if(player.getItemBySlot(EquipmentSlot.CHEST).getEnchantmentLevel(mobility) > 0)
+		    {
+		    	rotatedLeft = 0.0F;
+		    	rotatedForward = baseForward;
+		    }
+		    input.leftImpulse = rotatedLeft;
+		    input.forwardImpulse = rotatedForward;
+		    input.down = false;
+		}
 	}
 	
 	@SubscribeEvent
@@ -127,7 +130,7 @@ public class ClientEventHandlerForge
 	@SubscribeEvent
 	public static void onComputeFovModifier(ComputeFovModifierEvent event)
 	{
-		if(CrypticClientUtil.MC.player.hasEffect(CrypticEffects.STUNNED.get()) && !CrypticClientUtil.MC.player.isSpectator())
+		if(CrypticClientUtil.MC.player.hasEffect(CrypticEffects.STUNNED) && !CrypticClientUtil.MC.player.isSpectator())
 		{
 			float fov = event.getFovModifier();
 			event.setNewFovModifier(fov - 0.5F);
@@ -138,7 +141,7 @@ public class ClientEventHandlerForge
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) 
     {
         Player player = CrypticClientUtil.MC.player;
-        float delta = CrypticClientUtil.MC.getFrameTime();
+        float delta = CrypticClientUtil.MC.getTimer().getGameTimeDeltaPartialTick(false);
         float ticksExistedDelta = player.tickCount + delta;
         if(player != null)
         {
@@ -163,7 +166,7 @@ public class ClientEventHandlerForge
 	@SubscribeEvent
 	public static void onInteractionKeyMappingTriggered(InputEvent.InteractionKeyMappingTriggered event)
 	{
-		if(CrypticClientUtil.MC.player.hasEffect(CrypticEffects.STUNNED.get()) && !CrypticClientUtil.MC.player.isSpectator())
+		if(CrypticClientUtil.MC.player.hasEffect(CrypticEffects.STUNNED) && !CrypticClientUtil.MC.player.isSpectator())
 		{
 			event.setSwingHand(false);
 			event.setCanceled(true);

@@ -3,6 +3,7 @@ package com.min01.crypticfoes.block;
 import com.min01.crypticfoes.blockentity.ScreamerBlockEntity;
 import com.min01.crypticfoes.entity.projectile.HowlerScreamEntity;
 import com.min01.crypticfoes.sound.CrypticSounds;
+import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,19 +33,26 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class ScreamerBlock extends BaseEntityBlock
 {
+	public static final MapCodec<ScreamerBlock> CODEC = simpleCodec(properties -> new ScreamerBlock());
 	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final BooleanProperty CHARGED = BooleanProperty.create("charged");
 	public static final BooleanProperty ACTIVATE = BooleanProperty.create("activate");
 	public static final VoxelShape SHAPE = Shapes.or(Block.box(0.0D, 0.0D, 0.0D, 16.0D, 4.0D, 16.0D), Block.box(3.0D, 4.0D, 3.0D, 13.0D, 13.0D, 13.0D));
-	
-	public ScreamerBlock() 
+
+	public ScreamerBlock()
 	{
-		super(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE).requiresCorrectToolForDrops().noOcclusion());
+		super(BlockBehaviour.Properties.ofLegacyCopy(Blocks.DEEPSLATE).requiresCorrectToolForDrops().noOcclusion());
 		this.registerDefaultState(this.stateDefinition.any().setValue(CHARGED, false).setValue(ACTIVATE, false));
 	}
-	
+
 	@Override
-	public VoxelShape getShape(BlockState pState, BlockGetter pLevel, BlockPos pPos, CollisionContext pContext) 
+	protected MapCodec<? extends BaseEntityBlock> codec()
+	{
+		return CODEC;
+	}
+
+	@Override
+	public VoxelShape getShape(BlockState pState, BlockGetter pLevel, BlockPos pPos, CollisionContext pContext)
 	{
 		return SHAPE;
 	}

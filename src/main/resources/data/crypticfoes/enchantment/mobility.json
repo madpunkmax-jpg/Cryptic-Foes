@@ -1,0 +1,22 @@
+{
+    "description": {
+        "translate": "enchantment.crypticfoes.mobility"
+    },
+    "supported_items": "crypticfoes:rolling_chestplate",
+    "primary_items": "crypticfoes:rolling_chestplate",
+    "weight": 2,
+    "max_level": 1,
+    "min_cost": {
+        "base": 10,
+        "per_level_above_first": 10
+    },
+    "max_cost": {
+        "base": 15,
+        "per_level_above_first": 10
+    },
+    "anvil_cost": 4,
+    "slots": [
+        "chest"
+    ],
+    "effects": {}
+}
