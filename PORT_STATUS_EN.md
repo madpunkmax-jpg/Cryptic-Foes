@@ -346,23 +346,34 @@ logically").
    howler_membrane_block, silencing_blend_block) didn't use this function — they were only
    affected by the folder issue, their own contents were already in the correct format.
    **Confirmed by the user: all drops (Screamer/Weight Block/Bumpy/Howler) work.**
-10. **[BUG IN THE ORIGINAL MOD, not the port] `EventHandlerForge.onShieldBlock` stunned Bumpy on
-    ANY hit landed on the player, not just an actual shield block.** Confirmed via `git diff` —
-    the logic is byte-for-byte identical to the 1.20.1 original (`ShieldBlockEvent`→
-    `LivingShieldBlockEvent`, the name itself is essentially unchanged). Root cause: this event
-    (in both Forge and NeoForge) is **always** posted on any incoming damage (`amount > 0.0F` in
-    the patched `LivingEntity.hurt()`), and whether it was actually blocked or not is just the
-    *initial* value inside the event (`event.getBlocked()`), which the handler is supposed to
-    check itself. The code never did that check — `bumpy.stun()` fired on every successful Bumpy
-    charge against the player, shield or no shield. Found empirically by the user: approach Bumpy
-    right at the moment it's "aiming" (winding up) before a charge → the player takes damage,
-    Bumpy instantly drops into a stunned state (lying-on-its-back animation), even with **no
-    shield equipped**. Fix (per the user's explicit request — restore the mechanic the original
-    author clearly intended: "block with a shield → stun it"):
+10. **[FIXED, port regression — original diagnosis below was wrong, corrected by the mod author]
+    `EventHandlerForge.onShieldBlock` stunned Bumpy on ANY hit landed on the player, not just an
+    actual shield block.** Confirmed via `git diff` that `EventHandlerForge.java` itself (the
+    mod's own file) is byte-for-byte identical to the 1.20.1 original — **but that was
+    misleading**. The original diagnosis here ("bug in the original mod") was wrong; the mod's
+    author (`min2222`) pointed this out after reviewing the port. What actually changed is the
+    semantics of the underlying vanilla/Forge hook itself between loaders, not the mod's code:
+    - **Forge 1.20.1** (`LivingEntity#hurt`, quoting the author directly):
+      `ForgeHooks.onShieldBlock(...)` is only called inside
+      `if (pAmount > 0.0F && this.isDamageSourceBlocked(pSource))` — meaning `ShieldBlockEvent`
+      **was never posted at all** unless a block had actually happened. The class's own Javadoc
+      confirms this: "fired when an entity successfully blocks with a shield." So the original,
+      unmodified handler (with no "was it blocked" check) was entirely correct for 1.20.1.
+    - **NeoForge 1.21.1** (the patched `LivingEntity.hurt()`): the hook
+      `CommonHooks.onDamageBlock(...)` is now called **unconditionally** on any `amount > 0.0F`,
+      and whether it was actually blocked is only the *initial* value inside `event.getBlocked()`
+      — checking it is now the handler's own responsibility.
+
+    So this is a **genuine port regression** (a silent behavior change in a built-in hook between
+    loader versions, not a bug in the mod) — it just wasn't visible as a code diff, because the
+    mod's file itself never needed to change. The fix is unchanged and still correct:
     `if(entity instanceof BumpyEntity bumpy && event.getBlocked())`.
     **Confirmed by the user:** blocking with a shield stuns Bumpy; without a block the player just
     takes damage (as intended) — the full combat loop (provoke → circle → charge → shield-block →
-    stun → vulnerability → drop) works start to finish.
+    stun → vulnerability → drop) works start to finish. **Lesson:** "the mod's own code is
+    byte-identical" is not sufficient evidence to call something "a bug in the original" — the
+    semantics of the vanilla/Forge hook itself need to be checked across loader versions, not just
+    a diff of the mod's file.
 11. **[REDESIGN, at the contributor's request, not a bug fix] The sleeping Howler could see the
     player and wake up regardless of sneaking — now it only wakes from noise.** Found by the user
     while testing the Silencing Blend: sneaking right up to a sleeping Howler still woke it up,
@@ -480,8 +491,9 @@ logically").
     actively firing during these tests.
   - BumpyEntity (combat/animations) — the full combat loop confirmed: day/night aggression,
     provoking via 3 hits, group aggro, circling, charging, invulnerability outside of stun (just a
-    flinch), shield-block → stun → vulnerability → drop. This is also where the real bug in the
-    original mod was found and fixed (#10 above).
+    flinch), shield-block → stun → vulnerability → drop. This is also where the real port
+    regression was found and fixed (#10 above; initially misdiagnosed as an original-mod bug,
+    corrected after the author's review).
   - ScreamerBlockEntity — confirmed: the basic redstone pulse (sound → shockwave particle →
     knockback) and the charged mode (getting hit by a Howler Scream → the next pulse also stuns)
     both work.
