@@ -482,8 +482,11 @@ logically").
     found and fixed (#9), confirmed working.
   - Natural spawning of Bumpy (badlands) / Howler (caves, Y<0) — both confirmed. Howler was
     verified by temporarily raising its spawn `weight` (30→5000) in `add_howler.json` for a
-    quick repro — **the weight was reset back to 30 and resynced** after confirmation, no
-    lasting balance change was left behind.
+    quick repro — the weight was reset to 30 after the test. **Later, at the contributor's
+    decision, it was permanently lowered to 10** (~1.9% of monster picks on plains vs ~5.5% at 30,
+    roughly enderman-level rarity; computed as weight / (515 + weight), where 515 is the sum of
+    vanilla plains monster weights). This is the only deliberate balance change relative to the
+    original.
   - Enchantments (Patience/Accelerate/Mobility) — confirmed correctly restricted to the Rolling
     Chestplate in survival, effects actually apply during a roll (Mobility explicitly confirmed;
     Accelerate/Patience — effects change, not compared level-by-level numerically, but the
